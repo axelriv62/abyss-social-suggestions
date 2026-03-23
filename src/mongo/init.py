@@ -1,9 +1,12 @@
+"""Initialize MongoDB collections, validators, indexes, and optional seed data."""
+
 from pymongo import MongoClient, ASCENDING
 from src import user_consts as consts
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
 
+# JSON schema for user profiles and relationship references.
 users_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -27,6 +30,7 @@ users_validator = {
     }
 }
 
+# JSON schema for posts authored by a user.
 posts_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -38,6 +42,7 @@ posts_validator = {
     }
 }
 
+# JSON schema for comments attached to a post.
 comments_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -49,6 +54,7 @@ comments_validator = {
     }
 }
 
+# JSON schema for group metadata and linked posts.
 groups_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -67,6 +73,7 @@ groups_validator = {
     }
 }
 
+# JSON schema for page metadata and linked posts.
 pages_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -87,6 +94,7 @@ pages_validator = {
 
 
 def create_collection_if_not_exists(collection_name: str, validator: dict) -> None:
+    """Create a collection with schema validation only if it does not exist yet."""
     if collection_name not in db.list_collection_names():
         db.create_collection(collection_name, validator=validator)
         print(f"Collection '{collection_name}' created.")
@@ -95,6 +103,7 @@ def create_collection_if_not_exists(collection_name: str, validator: dict) -> No
 
 
 def create_indexes() -> None:
+    """Create query-oriented indexes for the main lookup fields in each collection."""
     db["Users"].create_index([("username", ASCENDING)])
     db["Users"].create_index([("email", ASCENDING)])
 
@@ -119,6 +128,7 @@ def seed_random_data() -> None:
 
 
 def setup_mongodb_schema(seed_random_data_enabled: bool = False) -> None:
+    """Provision collections and indexes, then optionally seed randomized data."""
     create_collection_if_not_exists("Users", users_validator)
     create_collection_if_not_exists("Posts", posts_validator)
     create_collection_if_not_exists("Comments", comments_validator)
