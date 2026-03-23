@@ -15,20 +15,17 @@ from src.mongo.utils.groups import (
 )
 
 
-def reset_test_groups():
+def reset_test_groups() -> None:
     """
     Clean up test data by removing all test groups.
-
     Uses regex pattern "^test_" to identify and delete test records only.
     """
     db["Groups"].delete_many({"_id": {"$regex": "^test_"}})
 
 
-def test_groups():
+def test_groups() -> None:
     """
-    Test all group operations.
-
-    Tests the following operations:
+    Test all group operations:
     1. Create a group with tags
     2. Retrieve a group by ID
     3. Get all groups from the database

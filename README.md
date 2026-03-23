@@ -13,7 +13,7 @@ You can see the issues and the work done for them on GitLab using this [link](ht
 ### MongoDB
 The MongoDB initialization in `src/mongo/init.py` creates 5 collections with the following properties and indexes:
 
-- `Users` with properties: `username` (`string`), `email` (`string`), `profilePicture` (`binary`), `role` (`string`), `friends` (`array<string>`), `groups` (`array<string>`) `pages` (`array<string>`), `usersBanned` (`array<string>`), `groupsBanned` (`array<string>`) and indexes on `username` and `email`
+- `Users` with properties: `username` (`string`), `email` (`string`), `profilePicture` (`binary`), `role` (`string`), `friends` (`array<string>`), `groups` (`array<string>`) `pages` (`array<string>`), `usersBanned` (`array<string>`) and indexes on `username` and `email`
 - `Posts` with properties `userId` (`string`), `content` (`string`), `likes` (`array<string>`), `dislikes` (`array<string>`) and indexes on `userId`
 - `Comments` with properties `postId` (`string`), `content` (`string`) and indexes on `postId`
 - `Groups` with properties `name` (`string`), `tags` (`array<string>`), `posts` (`array<string>`) and indexes on `name` and `tags`

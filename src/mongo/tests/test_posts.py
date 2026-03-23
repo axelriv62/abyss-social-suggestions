@@ -16,21 +16,18 @@ from src.mongo.utils.posts import (
 from src.mongo.utils.users import create_user, delete_user
 
 
-def reset_test_posts():
+def reset_test_posts() -> None:
     """
     Clean up test data by removing all test posts and users.
-
     Uses regex pattern "^test_" to identify and delete test records only.
     """
     db["Posts"].delete_many({"_id": {"$regex": "^test_"}})
     db["Users"].delete_many({"_id": {"$regex": "^test_"}})
 
 
-def test_posts():
+def test_posts() -> None:
     """
-    Test all post operations.
-
-    Tests the following operations:
+    Test all post operations:
     1. Create multiple posts for a user
     2. Retrieve a post by ID
     3. Get all posts from the database

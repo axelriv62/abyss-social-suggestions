@@ -1,19 +1,21 @@
+"""
+This module provides utility functions for managing comments in the MongoDB database.
+This includes functions to create, retrieve, update, and delete comments, as well as to get comments by post ID.
+"""
+
 from src.mongo.init import db
 
 # Get the Comments collection from the MongoDB database
 collection = db["Comments"]
 
-def create_comment(comment_id: str, post_id: str, content: str):
+
+def create_comment(comment_id: str, post_id: str, content: str) -> dict:
     """
     Create a new comment in the database.
-
-    Args:
-        comment_id (str): Unique identifier for the comment
-        post_id (str): The ID of the post this comment belongs to
-        content (str): The content/text of the comment
-
-    Returns:
-        InsertOneResult: The result of the insert operation
+    :param comment_id: Identifier for the comment (string).
+    :param post_id: Identifier for the post this comment belongs to (string).
+    :param content: The content of the comment (string).
+    :return: The result of the insert operation (InsertOneResult).
     """
     comment = {
         "_id": comment_id,
@@ -23,31 +25,38 @@ def create_comment(comment_id: str, post_id: str, content: str):
     return collection.insert_one(comment)
 
 
-def get_comment_by_id(comment_id: str):
-    """Retrieve a comment from the database by its comment ID."""
+def get_comment_by_id(comment_id: str) -> dict:
+    """
+    Retrieve a comment from the database by its comment ID.
+    :param comment_id: Identifier for the comment (string).
+    :return: The comment document if found, otherwise None.
+    """
     return collection.find_one({"_id": comment_id})
 
 
-def get_all_comments():
-    """Retrieve all comments from the database and return as a list."""
+def get_all_comments() -> list:
+    """
+    Retrieve all comments from the database and return as a list.
+    :return: A list of all comment documents in the database.
+    """
     return list(collection.find())
 
 
-def get_comments_by_post(post_id: str):
-    """Retrieve all comments associated with a specific post."""
+def get_comments_by_post(post_id: str) -> list:
+    """
+    Retrieve all comments associated with a specific post.
+    :param post_id: Identifier for the post (string).
+    :return: A list of comment documents that belong to the specified post (list).
+    """
     return list(collection.find({"postId": post_id}))
 
 
-def update_comment(comment_id: str, updates: dict):
+def update_comment(comment_id: str, updates: dict) -> dict:
     """
     Update comment information in the database.
-
-    Args:
-        comment_id (str): The ID of the comment to update
-        updates (dict): Dictionary containing the fields to update
-
-    Returns:
-        UpdateResult: The result of the update operation
+    :param comment_id: Identifier for the comment to update (string).
+    :param updates: A dictionary containing the fields to update (dict).
+    :return: The result of the update operation (UpdateResult).
     """
     return collection.update_one(
         {"_id": comment_id},
@@ -55,6 +64,10 @@ def update_comment(comment_id: str, updates: dict):
     )
 
 
-def delete_comment(comment_id: str):
-    """Delete a comment from the database by its comment ID."""
+def delete_comment(comment_id: str) -> dict:
+    """
+    Delete a comment from the database by its comment ID.
+    :param comment_id: Identifier for the comment to delete (string).
+    :return: The result of the delete operation (DeleteResult).
+    """
     return collection.delete_one({"_id": comment_id})

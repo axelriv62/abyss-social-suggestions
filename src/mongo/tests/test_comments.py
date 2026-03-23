@@ -17,10 +17,9 @@ from src.mongo.utils.posts import create_post, delete_post
 from src.mongo.utils.users import create_user, delete_user
 
 
-def reset_test_comments():
+def reset_test_comments() -> None:
     """
     Clean up test data by removing all test comments, posts, and users.
-
     Uses regex pattern "^test_" to identify and delete test records only.
     """
     db["Comments"].delete_many({"_id": {"$regex": "^test_"}})
@@ -28,11 +27,9 @@ def reset_test_comments():
     db["Users"].delete_many({"_id": {"$regex": "^test_"}})
 
 
-def test_comments():
+def test_comments() -> None:
     """
-    Test all comment operations.
-
-    Tests the following operations:
+    Test all comment operations:
     1. Create multiple comments for a post
     2. Retrieve a comment by ID
     3. Get all comments from the database
