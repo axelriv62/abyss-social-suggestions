@@ -1,7 +1,7 @@
 from src.neo4j.init import graph
 from src.neo4j.utils import (
     sync_user, delete_user_node, add_friend_link,
-    remove_friend_link, add_ban_link
+    add_ban_link
 )
 
 def reset_test_graph():

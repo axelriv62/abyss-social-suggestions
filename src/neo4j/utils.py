@@ -1,9 +1,8 @@
-from py2neo import Graph, Node, Relationship
 from src.neo4j.init import graph
 
 # --- USER MANAGEMENT ---
 
-def sync_user(user_id: str, username: str) -> None:
+def sync_user(user_id: str, username: str, role: str = "USER", profile_picture: bytes = None) -> None:
     """
     Create or update a user in the graph.
     Called when a user is created in MongoDB.
@@ -11,8 +10,10 @@ def sync_user(user_id: str, username: str) -> None:
     query = """
     MERGE (u:User {id: $id})
     SET u.username = $username
+    SET u.role = $role
+    SET u.profilePicture = $profile_picture
     """
-    graph.run(query, id=user_id, username=username)
+    graph.run(query, id=user_id, username=username, role=role, profile_picture=profile_picture)
 
 def delete_user_node(user_id: str) -> None:
     """Delete a user and all their relationships from the graph."""
