@@ -1,42 +1,99 @@
 from py2neo import Graph
+import random
+from faker import Faker
 
-graph = Graph("bolt://localhost:7687", auth=("neo4j", ""))
+fake = Faker()
 
-graph.run("MATCH (n) DETACH DELETE n")
+# Login
+graph = Graph("bolt://localhost:7687")
 
-graph.run("""
-CREATE (u1:User {id: 1, username: "Alice"})
-CREATE (u2:User {id: 2, username: "Bob"})
-CREATE (u3:User {id: 3, username: "Charlie"})
+NUM_USERS = 30
+NUM_GROUPS = 8
+NUM_PAGES = 8
 
-CREATE (g1:Group {id: 1, name: "Developers"})
-CREATE (g2:Group {id: 2, name: "Gamers"})
 
-CREATE (p1:Page {id: 1, name: "Neo4j"})
-CREATE (p2:Page {id: 2, name: "Tech News"})
-""")
 
-graph.run("""
-MATCH (u1:User {id: 1}), (u2:User {id: 2})
-CREATE (u1)-[:FRIEND]->(u2),
-       (u2)-[:FRIEND]->(u1)
-""")
+# ------------------ RESET ------------------
+def reset_db():
+    graph.run("MATCH (n) DETACH DELETE n")
 
-graph.run("""
-MATCH (u:User {id: 1}), (g:Group {id: 1})
-CREATE (u)-[:MEMBER_OF]->(g)
-""")
 
-graph.run("""
-MATCH (u:User {id: 3}), (g:Group {id: 2})
-CREATE (u)-[:MEMBER_OF]->(g)
-""")
+# ------------------ FAKER ------------------
+def generate_groups():
+    groups = []
+    for i in range(NUM_GROUPS):
+        graph.run(
+            "CREATE (:Group {id: $id, name: $name})",
+            id=i,
+            name=fake.word()
+        )
+        groups.append(i)
+    return groups
 
-graph.run("""
-MATCH (u:User {id: 2}), (p:Page {id: 1})
-CREATE (u)-[:FOLLOWS]->(p)
-""")
 
-result = graph.run("MATCH (n) RETURN n")
-for record in result:
-    print(record)
+def generate_pages():
+    pages = []
+    for i in range(NUM_PAGES):
+        graph.run(
+            "CREATE (:Page {id: $id, name: $name})",
+            id=i,
+            name=fake.word()
+        )
+        pages.append(i)
+    return pages
+
+
+def generate_users(groups, pages):
+    users = []
+
+    for i in range(NUM_USERS):
+        graph.run(
+            "CREATE (:User {id: $id, username: $username})",
+            id=i,
+            username=fake.user_name()
+        )
+        users.append(i)
+
+    for user in users:
+        # FRIENDS
+        friends = random.sample(users, k=random.randint(1, 3))
+        for f in friends:
+            if f != user:
+                graph.run("""
+                    MATCH (u1:User {id: $id1}), (u2:User {id: $id2})
+                    MERGE (u1)-[:FRIEND]->(u2)
+                """, id1=user, id2=f)
+
+        # GROUPS
+        for g in random.sample(groups, k=random.randint(1, 2)):
+            graph.run("""
+                MATCH (u:User {id: $uid}), (g:Group {id: $gid})
+                CREATE (u)-[:MEMBER_OF]->(g)
+            """, uid=user, gid=g)
+
+        # PAGES
+        for p in random.sample(pages, k=random.randint(1, 2)):
+            graph.run("""
+                MATCH (u:User {id: $uid}), (p:Page {id: $pid})
+                CREATE (u)-[:FOLLOWS]->(p)
+            """, uid=user, pid=p)
+
+
+def seed_faker():
+    print("Seeding faker data...")
+
+    groups = generate_groups()
+    pages = generate_pages()
+    generate_users(groups, pages)
+
+
+# ------------------ MAIN ------------------
+def main():
+    print("Reset DB...")
+    reset_db()
+    seed_faker()
+    print("Done ✅")
+
+
+if __name__ == "__main__":
+    main()
