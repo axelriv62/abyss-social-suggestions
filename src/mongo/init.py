@@ -2,6 +2,7 @@
 
 from pymongo import MongoClient, ASCENDING
 from src import user_consts as consts
+from src.mongo import data
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
@@ -10,10 +11,15 @@ db = client[consts.MONGO_DB]
 users_validator = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["username", "email", "friends", "groups", "pages"],
+        "required": ["username", "email"],
         "properties": {
             "username": {"bsonType": "string"},
             "email": {"bsonType": "string"},
+            "profilePicture": {"bsonType": "binData"},
+            "role": {
+                "bsonType": "string",
+                "enum": ["USER", "ADMIN"]
+            },
             "friends": {
                 "bsonType": "array",
                 "items": {"bsonType": "string"}
@@ -25,6 +31,10 @@ users_validator = {
             "pages": {
                 "bsonType": "array",
                 "items": {"bsonType": "string"}
+            },
+            "usersBanned": {
+                "bsonType": "array",
+                "items": {"bsonType": "string"}
             }
         }
     }
@@ -34,10 +44,18 @@ users_validator = {
 posts_validator = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["idUser", "content"],
+        "required": ["userId", "content"],
         "properties": {
-            "idUser": {"bsonType": "string"},
-            "content": {"bsonType": "string"}
+            "userId": {"bsonType": "string"},
+            "content": {"bsonType": "string"},
+            "likes": {
+                "bsonType": "array",
+                "items": {"bsonType": "string"}
+            },
+            "dislikes": {
+                "bsonType": "array",
+                "items": {"bsonType": "string"}
+            }
         }
     }
 }
@@ -107,7 +125,7 @@ def create_indexes() -> None:
     db["Users"].create_index([("username", ASCENDING)])
     db["Users"].create_index([("email", ASCENDING)])
 
-    db["Posts"].create_index([("idUser", ASCENDING)])
+    db["Posts"].create_index([("userId", ASCENDING)])
 
     db["Comments"].create_index([("postId", ASCENDING)])
 
@@ -122,8 +140,6 @@ def create_indexes() -> None:
 
 def seed_random_data() -> None:
     """Populate the database with randomized sample data from src.mongo.data."""
-    from src.mongo import data
-
     data.main()
 
 
@@ -144,4 +160,8 @@ def setup_mongodb_schema(seed_random_data_enabled: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    setup_mongodb_schema(seed_random_data_enabled=True)
+    try:
+        setup_mongodb_schema(seed_random_data_enabled=True)
+    finally:
+        client.close()
+        print("MongoDB connection closed.")

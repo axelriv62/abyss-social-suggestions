@@ -17,7 +17,7 @@ def create_post(post_id: str, id_user: str, content: str):
     """
     post = {
         "_id": post_id,
-        "idUser": id_user,
+        "userId": id_user,
         "content": content
     }
     return collection.insert_one(post)
@@ -35,7 +35,7 @@ def get_all_posts():
 
 def get_posts_by_user(id_user: str):
     """Retrieve all posts created by a specific user."""
-    return list(collection.find({"idUser": id_user}))
+    return list(collection.find({"userId": id_user}))
 
 
 def update_post(post_id: str, updates: dict):

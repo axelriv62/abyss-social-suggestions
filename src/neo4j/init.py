@@ -1,3 +1,4 @@
+from src import user_consts as consts
 from py2neo import Graph
 import random
 from faker import Faker
@@ -5,12 +6,11 @@ from faker import Faker
 fake = Faker()
 
 # Login
-graph = Graph("bolt://localhost:7687")
+graph = Graph(consts.NEO4J_URI)
 
 NUM_USERS = 30
 NUM_GROUPS = 8
 NUM_PAGES = 8
-
 
 
 # ------------------ RESET ------------------
@@ -48,9 +48,10 @@ def generate_users(groups, pages):
 
     for i in range(NUM_USERS):
         graph.run(
-            "CREATE (:User {id: $id, username: $username})",
+            "CREATE (:User {id: $id, username: $username, role: $role, profilePicture: null})",
             id=i,
-            username=fake.user_name()
+            username=fake.user_name(),
+            role="ADMIN" if random.random() < 0.2 else "USER"
         )
         users.append(i)
 
@@ -68,7 +69,7 @@ def generate_users(groups, pages):
         for g in random.sample(groups, k=random.randint(1, 2)):
             graph.run("""
                 MATCH (u:User {id: $uid}), (g:Group {id: $gid})
-                CREATE (u)-[:MEMBER_OF]->(g)
+                CREATE (u)-[:MEMBER]->(g)
             """, uid=user, gid=g)
 
         # PAGES
