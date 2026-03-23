@@ -7,7 +7,12 @@ groups, pages, posts, and comments for local development/testing.
 
 import random
 from faker import Faker
-from src.mongo.init import db
+from pymongo import MongoClient
+from src import user_consts as consts
+
+# Create a separate client for data operations to avoid circular imports
+client = MongoClient(consts.MONGO_URI)
+db = client[consts.MONGO_DB]
 
 fake = Faker()
 
@@ -140,7 +145,7 @@ def generate_posts(users, groups, pages):
 
         posts.append({
             "_id": post_id,
-            "idUser": user["_id"],
+            "userId": user["_id"],
             "content": fake.sentence()
         })
 
