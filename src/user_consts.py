@@ -12,3 +12,10 @@ MONGO_DB = "databases-recommendations"
 
 # Neo4j connection details
 NEO4J_URI = "bolt://localhost:7687"
+
+# Dataset sizes for random data generation.
+NB_USERS = 30
+NB_GROUPS = 8
+NB_PAGES = 8
+NB_POSTS = 50
+NB_COMMENTS = 50

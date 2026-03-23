@@ -1,27 +1,31 @@
+"""
+This module provides utility functions for managing user data in a MongoDB database.
+This includes functions to create, retrieve, update, and delete users, as well as to manage friendships, group memberships, and page follows.
+"""
+
 from src.mongo.init import db
 
 # Get the Users collection from the MongoDB database
 collection = db["Users"]
 
-def create_user(user_id: str, username: str, email: str, friends=None, groups=None, pages=None):
+
+def create_user(user_id: str, username: str, email: str, role="USER", friends=None, groups=None, pages=None) -> dict:
     """
     Create a new user in the database.
-
-    Args:
-        user_id (str): Unique identifier for the user
-        username (str): The username of the user
-        email (str): The email address of the user
-        friends (list, optional): List of friend user IDs. Defaults to empty list.
-        groups (list, optional): List of group IDs the user belongs to. Defaults to empty list.
-        pages (list, optional): List of page IDs the user follows. Defaults to empty list.
-
-    Returns:
-        InsertOneResult: The result of the insert operation
+    :param user_id: Unique identifier for the user (string).
+    :param username: The username of the user (string).
+    :param email: The email address of the user (string).
+    :param role: The role of the user (string, default "USER").
+    :param friends: List of friend user IDs (list, optional).
+    :param groups: List of group IDs the user belongs to (list, optional).
+    :param pages: List of page IDs the user follows (list, optional).
+    :return: The result of the insert operation (InsertOneResult).
     """
     user = {
         "_id": user_id,
         "username": username,
         "email": email,
+        "role": role,
         "friends": friends or [],
         "groups": groups or [],
         "pages": pages or []
@@ -29,26 +33,29 @@ def create_user(user_id: str, username: str, email: str, friends=None, groups=No
     return collection.insert_one(user)
 
 
-def get_user_by_id(user_id: str):
-    """Retrieve a user from the database by their user ID."""
+def get_user_by_id(user_id: str) -> dict:
+    """
+    Retrieve a user from the database by their user ID.
+    :param user_id: Unique identifier for the user (string).
+    :return: The user document if found, otherwise None.
+    """
     return collection.find_one({"_id": user_id})
 
 
-def get_all_users():
-    """Retrieve all users from the database and return as a list."""
+def get_all_users() -> list:
+    """
+    Retrieve all users from the database and return as a list.
+    :return: A list of all user documents in the database.
+    """
     return list(collection.find())
 
 
-def update_user(user_id: str, updates: dict):
+def update_user(user_id: str, updates: dict) -> dict:
     """
     Update user information in the database.
-
-    Args:
-        user_id (str): The ID of the user to update
-        updates (dict): Dictionary containing the fields to update
-
-    Returns:
-        UpdateResult: The result of the update operation
+    :param user_id: Identifier for the user to update (string).
+    :param updates: A dictionary containing the fields to update (dict).
+    :return: The result of the update operation (dict).
     """
     return collection.update_one(
         {"_id": user_id},
@@ -56,54 +63,87 @@ def update_user(user_id: str, updates: dict):
     )
 
 
-def delete_user(user_id: str):
-    """Delete a user from the database by their user ID."""
+def delete_user(user_id: str) -> dict:
+    """
+    Delete a user from the database by their user ID.
+    :param user_id: Identifier for the user (string).
+    :return: The result of the delete operation (dict).
+    """
     return collection.delete_one({"_id": user_id})
 
 
-
-def add_friend(user_id: str, friend_id: str):
-    """Add a friend to a user's friend list."""
+def add_friend(user_id: str, friend_id: str) -> dict:
+    """
+    Add a friend to a user's friend list.
+    :param user_id: Identifier for the user (string).
+    :param friend_id: Identifier for the friend to add (string).
+    :return: The result of the update operation (dict).
+    """
     return collection.update_one(
         {"_id": user_id},
         {"$addToSet": {"friends": friend_id}}
     )
 
 
-def remove_friend(user_id: str, friend_id: str):
-    """Remove a friend from a user's friend list."""
+def remove_friend(user_id: str, friend_id: str) -> dict:
+    """
+    Remove a friend from a user's friend list.
+    :param user_id: Identifier for the user (string).
+    :param friend_id: Identifier for the friend to remove (string).
+    :return: The result of the update operation (dict).
+    """
     return collection.update_one(
         {"_id": user_id},
         {"$pull": {"friends": friend_id}}
     )
 
 
-def add_group(user_id: str, group_id: str):
-    """Add a user to a group."""
+def add_group(user_id: str, group_id: str) -> dict:
+    """
+    Add a user to a group.
+    :param user_id: Identifier for the user (string).
+    :param group_id: Identifier for the group to add (string).
+    :return: The result of the update operation (dict).
+    """
     return collection.update_one(
         {"_id": user_id},
         {"$addToSet": {"groups": group_id}}
     )
 
 
-def remove_group(user_id: str, group_id: str):
-    """Remove a user from a group."""
+def remove_group(user_id: str, group_id: str) -> dict:
+    """
+    Remove a user from a group.
+    :param user_id: Identifier for the user (string).
+    :param group_id: Identifier for the group to remove (string).
+    :return: The result of the update operation (dict).
+    """
     return collection.update_one(
         {"_id": user_id},
         {"$pull": {"groups": group_id}}
     )
 
 
-def add_page(user_id: str, page_id: str):
-    """Follow a page."""
+def add_page(user_id: str, page_id: str) -> dict:
+    """
+    Follow a page.
+    :param user_id: Identifier for the user (string).
+    :param page_id: Identifier for the page to follow (string).
+    :return: The result of the update operation (dict).
+    """
     return collection.update_one(
         {"_id": user_id},
         {"$addToSet": {"pages": page_id}}
     )
 
 
-def remove_page(user_id: str, page_id: str):
-    """Unfollow a page."""
+def remove_page(user_id: str, page_id: str) -> dict:
+    """
+    Unfollow a page.
+    :param user_id: Identifier for the user (string).
+    :param page_id: Identifier for the page to unfollow (string).
+    :return: The result of the update operation (dict).
+    """
     return collection.update_one(
         {"_id": user_id},
         {"$pull": {"pages": page_id}}

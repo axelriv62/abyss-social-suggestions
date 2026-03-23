@@ -1,8 +1,14 @@
-"""Initialize MongoDB collections, validators, indexes, and optional seed data."""
+"""
+Initialize MongoDB collections, validators, indexes, and optional seed data.
 
-from pymongo import MongoClient, ASCENDING
+This script sets up the MongoDB schema for the social-style application, including collections for users, posts, comments, groups, and pages.
+It defines JSON schema validators for each collection to enforce data integrity and creates indexes on key fields for efficient querying.
+"""
+
 from src import user_consts as consts
 from src.mongo import data
+
+from pymongo import MongoClient, ASCENDING
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
@@ -112,7 +118,11 @@ pages_validator = {
 
 
 def create_collection_if_not_exists(collection_name: str, validator: dict) -> None:
-    """Create a collection with schema validation only if it does not exist yet."""
+    """
+    Create a collection with schema validation only if it does not exist yet.
+    :param collection_name: The name of the collection to create (string).
+    :param validator: The JSON schema validator to apply to the collection (dict).
+    """
     if collection_name not in db.list_collection_names():
         db.create_collection(collection_name, validator=validator)
         print(f"Collection '{collection_name}' created.")
@@ -121,7 +131,9 @@ def create_collection_if_not_exists(collection_name: str, validator: dict) -> No
 
 
 def create_indexes() -> None:
-    """Create query-oriented indexes for the main lookup fields in each collection."""
+    """
+    Create query-oriented indexes for the main lookup fields in each collection.
+    """
     db["Users"].create_index([("username", ASCENDING)])
     db["Users"].create_index([("email", ASCENDING)])
 
@@ -139,12 +151,17 @@ def create_indexes() -> None:
 
 
 def seed_random_data() -> None:
-    """Populate the database with randomized sample data from src.mongo.data."""
+    """
+    Populate the database with randomized sample data from src.mongo.data.
+    """
     data.main()
 
 
 def setup_mongodb_schema(seed_random_data_enabled: bool = False) -> None:
-    """Provision collections and indexes, then optionally seed randomized data."""
+    """
+    Provision collections and indexes, then optionally seed randomized data.
+    :param seed_random_data_enabled: Whether to run the data seeding process after setup (bool, default False).
+    """
     create_collection_if_not_exists("Users", users_validator)
     create_collection_if_not_exists("Posts", posts_validator)
     create_collection_if_not_exists("Comments", comments_validator)

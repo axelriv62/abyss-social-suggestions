@@ -16,20 +16,17 @@ from src.mongo.utils.users import (
 )
 
 
-def reset_test_users():
+def reset_test_users() -> None:
     """
     Clean up test data by removing all test users.
-
     Uses regex pattern "^test_" to identify and delete test records only.
     """
     db["Users"].delete_many({"_id": {"$regex": "^test_"}})
 
 
-def test_users():
+def test_users() -> None:
     """
-    Test all user operations.
-
-    Tests the following operations:
+    Test all user operations:
     1. Create multiple users
     2. Retrieve a user by ID
     3. Get all users from the database
