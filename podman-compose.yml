@@ -1,0 +1,31 @@
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: abyss-social-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: databases-recommendations
+    command: mongod --bind_ip 0.0.0.0 --replSet rs0
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:latest
+    container_name: abyss-social-neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    environment:
+      NEO4J_AUTH: neo4j/password
+      NEO4J_PLUGINS: '["apoc", "graph-data-science"]'
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
+  neo4j_data:
+  neo4j_logs:
