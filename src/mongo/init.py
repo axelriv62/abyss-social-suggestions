@@ -1,9 +1,12 @@
+"""Initialize MongoDB collections, validators, indexes, and optional seed data."""
+
 from pymongo import MongoClient, ASCENDING
 from src import user_consts as consts
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
 
+# JSON schema for user profiles and relationship references.
 users_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -27,6 +30,7 @@ users_validator = {
     }
 }
 
+# JSON schema for posts authored by a user.
 posts_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -38,6 +42,7 @@ posts_validator = {
     }
 }
 
+# JSON schema for comments attached to a post.
 comments_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -49,6 +54,7 @@ comments_validator = {
     }
 }
 
+# JSON schema for group metadata and linked posts.
 groups_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -67,6 +73,7 @@ groups_validator = {
     }
 }
 
+# JSON schema for page metadata and linked posts.
 pages_validator = {
     "$jsonSchema": {
         "bsonType": "object",
@@ -87,14 +94,16 @@ pages_validator = {
 
 
 def create_collection_if_not_exists(collection_name: str, validator: dict) -> None:
+    """Create a collection with schema validation only if it does not exist yet."""
     if collection_name not in db.list_collection_names():
         db.create_collection(collection_name, validator=validator)
-        print(f"Collection '{collection_name}' créée.")
+        print(f"Collection '{collection_name}' created.")
     else:
-        print(f"Collection '{collection_name}' existe déjà.")
+        print(f"Collection '{collection_name}' already exists.")
 
 
 def create_indexes() -> None:
+    """Create query-oriented indexes for the main lookup fields in each collection."""
     db["Users"].create_index([("username", ASCENDING)])
     db["Users"].create_index([("email", ASCENDING)])
 
@@ -108,10 +117,18 @@ def create_indexes() -> None:
     db["Pages"].create_index([("name", ASCENDING)])
     db["Pages"].create_index([("tags", ASCENDING)])
 
-    print("Indexes créés.")
+    print("Indexes created.")
 
 
-def setup_mongodb_schema() -> None:
+def seed_random_data() -> None:
+    """Populate the database with randomized sample data from src.mongo.data."""
+    from src.mongo import data
+
+    data.main()
+
+
+def setup_mongodb_schema(seed_random_data_enabled: bool = False) -> None:
+    """Provision collections and indexes, then optionally seed randomized data."""
     create_collection_if_not_exists("Users", users_validator)
     create_collection_if_not_exists("Posts", posts_validator)
     create_collection_if_not_exists("Comments", comments_validator)
@@ -119,8 +136,12 @@ def setup_mongodb_schema() -> None:
     create_collection_if_not_exists("Pages", pages_validator)
 
     create_indexes()
-    print(f"Base MongoDB '{consts.MONGO_DB}' initialisée avec succès.")
+    print(f"MongoDB schema setup completed for database '{consts.MONGO_DB}'.")
+
+    if seed_random_data_enabled:
+        print("Seeding randomized data...")
+        seed_random_data()
 
 
 if __name__ == "__main__":
-    setup_mongodb_schema()
+    setup_mongodb_schema(seed_random_data_enabled=True)
