@@ -1,5 +1,5 @@
 from pymongo import MongoClient, ASCENDING
-import user_consts as consts
+from src import user_consts as consts
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]

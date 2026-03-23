@@ -1,7 +1,7 @@
 import os
 
 # Source directory of the project
-PROJECT_PATH = ".."
+PROJECT_PATH = "../.."
 
 # Input directory
 IN_FOLDER = os.path.join(PROJECT_PATH, "in")
