@@ -12,6 +12,7 @@ NUM_GROUPS = 8
 NUM_PAGES = 8
 
 
+
 # ------------------ RESET ------------------
 def reset_db():
     graph.run("MATCH (n) DETACH DELETE n")
