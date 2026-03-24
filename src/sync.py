@@ -40,7 +40,8 @@ def sync_groups(change) -> None:
     doc_id = str(change["documentKey"]["_id"])
 
     if op == "insert":
-        create_group(group_id=doc_id, name=doc.get("name", ""))
+        tags = doc.get("tags", [])
+        create_group(group_id=doc_id, name=doc.get("name", ""), tags=tags)
 
     elif op == "delete":
         delete_group(doc_id)
@@ -56,7 +57,8 @@ def sync_pages(change) -> None:
     doc_id = str(change["documentKey"]["_id"])
 
     if op == "insert":
-        create_page(page_id=doc_id, name=doc.get("name", ""))
+        tags = doc.get("tags", [])
+        create_page(page_id=doc_id, name=doc.get("name", ""), tags=tags)
 
     elif op == "delete":
         delete_page(doc_id)
