@@ -115,14 +115,15 @@ def remove_ban_link(user_id: str, banned_id: str) -> None:
 
 # --- PAGE MANAGEMENT ---
 
-def create_page(page_id: str, name: str) -> None:
+def create_page(page_id: str, name: str, tags: list = None) -> None:
     """
-    Create or update a page in the graph.
+    Create or update a page in the graph with its metadata.
     :param page_id: The identifier of the page (string).
     :param name: The name of the page (string).
+    :param tags: A list of tags associated with the page (list of strings, optional).
     """
-    query = "MERGE (p:Page {id: $id}) SET p.name = $name"
-    graph.run(query, id=page_id, name=name)
+    query = "MERGE (p:Page {id: $id}) SET p.name = $name, p.tags = $tags"
+    graph.run(query, id=page_id, name=name, tags=tags or [])
 
 
 def follow_page_link(user_id: str, page_id: str) -> None:
@@ -149,15 +150,15 @@ def delete_page(page_id: str) -> None:
 
 # --- GROUP MANAGEMENT ---
 
-def create_group(group_id: str, name: str) -> None:
+def create_group(group_id: str, name: str, tags: list = None) -> None:
     """
-    Create a group node in the graph.
+    Create or update a group node in the graph with its metadata.
     :param group_id: The identifier of the group (string).
     :param name: The name of the group (string).
+    :param tags: A list of tags associated with the group (list of strings, optional).
     """
-    query = "CREATE (:Group {id: $id, name: $name})"
-    graph.run(query, id=group_id, name=name)
-
+    query = "MERGE (g:Group {id: $id}) SET g.name = $name, g.tags = $tags"
+    graph.run(query, id=group_id, name=name, tags=tags or [])
 
 def add_group_link(user_id: str, group_id: str) -> None:
     """

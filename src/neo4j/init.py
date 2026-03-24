@@ -19,27 +19,31 @@ fake = Faker()
 graph = Graph(consts.NEO4J_URI)
 
 
-def generate_groups() -> list[int]:
+def generate_groups() -> list[str]:
     """
-    Create and insert randomized groups.
-    :return: List of group IDs created (list of integers).
+    Create and insert randomized groups with associated tags.
+    :return: List of group identifiers created (list of strings).
     """
     groups = []
     for i in range(consts.NB_GROUPS):
-        create_group(str(i), fake.word())
-        groups.append(i)
+        group_id = f"g{i}"
+        tags = [fake.word() for _ in range(2)]
+        create_group(group_id, fake.word(), tags=tags)
+        groups.append(group_id)
     return groups
 
 
-def generate_pages() -> list[int]:
+def generate_pages() -> list[str]:
     """
-    Create and insert randomized pages.
-    :return: List of page IDs created (list of integers).
+    Create and insert randomized pages with associated tags.
+    :return: List of page identifiers created (list of strings).
     """
     pages = []
     for i in range(consts.NB_PAGES):
-        create_page(str(i), fake.word())
-        pages.append(i)
+        page_id = f"p{i}"
+        tags = [fake.word() for _ in range(2)]
+        create_page(page_id, fake.word(), tags=tags)
+        pages.append(page_id)
     return pages
 
 
