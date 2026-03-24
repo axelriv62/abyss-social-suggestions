@@ -36,12 +36,16 @@ def generate_groups() -> list[dict]:
     groups = []
     for i in range(consts.NB_GROUPS):
         groups.append({
-            "_id": f"g{i}",
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
             "posts": []
         })
-    db["Groups"].insert_many(groups)
+    result = db["Groups"].insert_many(groups)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(groups, result.inserted_ids):
+        doc["_id"] = id
+
     return groups
 
 
@@ -53,12 +57,16 @@ def generate_pages() -> list[dict]:
     pages = []
     for i in range(consts.NB_PAGES):
         pages.append({
-            "_id": f"p{i}",
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
             "posts": []
         })
-    db["Pages"].insert_many(pages)
+    result = db["Pages"].insert_many(pages)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(pages, result.inserted_ids):
+        doc["_id"] = id
+
     return pages
 
 
@@ -72,8 +80,6 @@ def generate_users(groups, pages) -> list[dict]:
     users = []
 
     for i in range(consts.NB_USERS):
-        user_id = f"u{i}"
-
         user_groups = random.sample(
             [g["_id"] for g in groups],
             k=random.randint(1, 3)
@@ -85,15 +91,20 @@ def generate_users(groups, pages) -> list[dict]:
         )
 
         users.append({
-            "_id": user_id,
             "username": fake.user_name(),
             "email": fake.email(),
             "friends": [],
             "groups": user_groups,
-            "pages": user_pages
+            "pages": user_pages,
+            "role": "ADMIN" if random.random() < 0.2 else "USER",
+            "usersBanned": []
         })
 
-    db["Users"].insert_many(users)
+    result = db["Users"].insert_many(users)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(users, result.inserted_ids):
+        doc["_id"] = id
 
     for user in users:
         # Build a friend list excluding the current user.
@@ -124,15 +135,17 @@ def generate_posts(users, groups, pages) -> list[dict]:
 
     for i in range(consts.NB_POSTS):
         user = random.choice(users)
-        post_id = f"post{i}"
 
         posts.append({
-            "_id": post_id,
             "userId": user["_id"],
             "content": fake.sentence()
         })
 
-    db["Posts"].insert_many(posts)
+    result = db["Posts"].insert_many(posts)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(posts, result.inserted_ids):
+        doc["_id"] = id
 
     for post in posts:
         # Distribute posts between groups and pages.
@@ -163,7 +176,6 @@ def generate_comments(posts) -> None:
         post = random.choice(posts)
 
         comments.append({
-            "_id": f"c{i}",
             "postId": post["_id"],
             "content": fake.sentence()
         })

@@ -1,4 +1,7 @@
 # This is a sample Python script.
+from src.mongo.data import reset_db
+from src.neo4j.utils import reset_db
+
 
 # Press Shift+F10 to execute it or replace it with your code.
 # Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
@@ -14,3 +17,6 @@ if __name__ == '__main__':
     print_hi('PyCharm')
 
 # See PyCharm help at https://www.jetbrains.com/help/pycharm/
+
+reset_db()
+reset_db()
