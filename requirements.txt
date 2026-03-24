@@ -1,3 +1,6 @@
 pymongo
 py2neo
 faker
+fastapi
+fastapi[standard]
+neo4j
