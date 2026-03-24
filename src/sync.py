@@ -5,7 +5,15 @@ Each collection is handled in a separate thread to ensure real-time synchronizat
 """
 
 from src.mongo.init import db
-from src.neo4j.utils import create_user, update_user, delete_user, create_group, delete_group, create_page, delete_page
+from src.neo4j.utils import (
+    update_user, delete_user,
+    add_friend_link, remove_friend_link,
+    add_ban_link, remove_ban_link,
+    update_group, delete_group,
+    add_group_member_link, remove_group_member_link,
+    update_page, delete_page,
+    add_page_follower_link, remove_page_follower_link
+)
 
 import threading
 
@@ -20,11 +28,91 @@ def sync_users(change) -> None:
     doc_id = str(change["documentKey"]["_id"])
 
     if op == "insert":
-        create_user(user_id=doc_id, username=doc.get("username", ""))
+        # Create user with username on insert
+        update_user(user_id=doc_id, username=doc.get("username", ""))
+        # Sync initial friends
+        friends = doc.get("friends", [])
+        for friend_id in friends:
+            add_friend_link(doc_id, str(friend_id))
+        # Sync initial banned users
+        banned = doc.get("usersBanned", [])
+        for banned_id in banned:
+            add_ban_link(doc_id, str(banned_id))
+        # Sync initial groups
+        groups = doc.get("groups", [])
+        for group_id in groups:
+            add_group_member_link(doc_id, str(group_id))
+        # Sync initial pages
+        pages = doc.get("pages", [])
+        for page_id in pages:
+            add_page_follower_link(doc_id, str(page_id))
 
     elif op == "update":
         updated = change["updateDescription"]["updatedFields"]
-        update_user(user_id=doc_id, updates=updated)
+
+        # Handle user field updates (username, email, etc.)
+        user_fields = {k: v for k, v in updated.items()
+                      if k not in ["friends", "groups", "pages", "usersBanned"]}
+        if user_fields:
+            update_user(user_id=doc_id, **user_fields)
+
+        # Handle friends array changes
+        if "friends" in updated:
+            old_doc = db["Users"].find_one({"_id": doc_id})
+            old_friends = set(old_doc.get("friends", []) if old_doc else [])
+            new_friends = set(updated.get("friends", []))
+
+            # Friends added
+            for friend_id in new_friends - old_friends:
+                add_friend_link(doc_id, str(friend_id))
+
+            # Friends removed
+            for friend_id in old_friends - new_friends:
+                remove_friend_link(doc_id, str(friend_id))
+
+        # Handle banned users changes
+        if "usersBanned" in updated:
+            old_doc = db["Users"].find_one({"_id": doc_id})
+            old_banned = set(old_doc.get("usersBanned", []) if old_doc else [])
+            new_banned = set(updated.get("usersBanned", []))
+
+            # Users banned
+            for banned_id in new_banned - old_banned:
+                add_ban_link(doc_id, str(banned_id))
+
+            # Users unbanned
+            for banned_id in old_banned - new_banned:
+                remove_ban_link(doc_id, str(banned_id))
+
+        # Handle groups array changes
+        if "groups" in updated:
+            old_doc = db["Users"].find_one({"_id": doc_id})
+            old_groups = set(old_doc.get("groups", []) if old_doc else [])
+            new_groups = set(updated.get("groups", []))
+
+            # Groups joined
+            for group_id in new_groups - old_groups:
+                add_group_member_link(doc_id, str(group_id))
+
+            # Groups left
+            for group_id in old_groups - new_groups:
+                remove_group_member_link(doc_id, str(group_id))
+
+        # Handle pages array changes
+        if "pages" in updated:
+            old_doc = db["Users"].find_one({"_id": doc_id})
+            old_pages = set(old_doc.get("pages", []) if old_doc else [])
+            new_pages = set(updated.get("pages", []))
+
+            # Pages followed
+            for page_id in new_pages - old_pages:
+                add_page_follower_link(doc_id, str(page_id))
+
+            # Pages unfollowed
+            for page_id in old_pages - new_pages:
+                remove_page_follower_link(doc_id, str(page_id))
+
+        update_user(user_id=doc_id, **updated)
 
     elif op == "delete":
         delete_user(doc_id)
@@ -40,7 +128,12 @@ def sync_groups(change) -> None:
     doc_id = str(change["documentKey"]["_id"])
 
     if op == "insert":
-        create_group(group_id=doc_id, name=doc.get("name", ""))
+        update_group(group_id=doc_id, name=doc.get("name", ""))
+
+    elif op == "update":
+        updated = change["updateDescription"]["updatedFields"]
+        if updated:
+            update_group(group_id=doc_id, updates=updated)
 
     elif op == "delete":
         delete_group(doc_id)
@@ -56,7 +149,12 @@ def sync_pages(change) -> None:
     doc_id = str(change["documentKey"]["_id"])
 
     if op == "insert":
-        create_page(page_id=doc_id, name=doc.get("name", ""))
+        update_page(page_id=doc_id, name=doc.get("name", ""))
+
+    elif op == "update":
+        updated = change["updateDescription"]["updatedFields"]
+        if updated:
+            update_page(page_id=doc_id, updates=updated)
 
     elif op == "delete":
         delete_page(doc_id)

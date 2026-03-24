@@ -7,7 +7,7 @@ The main function orchestrates the entire seeding process.
 
 from src import user_consts as consts
 from src.neo4j.utils import (
-    create_user, add_friend_link, add_group_link, follow_page_link, create_group, create_page, reset_db
+    reset_db, update_group, update_page, update_user, add_friend_link, add_group_member_link, add_page_follower_link
 )
 
 from py2neo import Graph
@@ -26,7 +26,7 @@ def generate_groups() -> list[int]:
     """
     groups = []
     for i in range(consts.NB_GROUPS):
-        create_group(str(i), fake.word())
+        update_group(str(i), fake.word())
         groups.append(i)
     return groups
 
@@ -38,7 +38,7 @@ def generate_pages() -> list[int]:
     """
     pages = []
     for i in range(consts.NB_PAGES):
-        create_page(str(i), fake.word())
+        update_page(str(i), fake.word())
         pages.append(i)
     return pages
 
@@ -52,7 +52,7 @@ def generate_users(groups: list[int], pages: list[int]):
     users = []
 
     for i in range(consts.NB_USERS):
-        create_user(
+        update_user(
             user_id=str(i),
             username=fake.user_name(),
             role="ADMIN" if random.random() < 0.2 else "USER",
@@ -69,11 +69,11 @@ def generate_users(groups: list[int], pages: list[int]):
 
         # GROUPS
         for g in random.sample(groups, k=random.randint(1, 2)):
-            add_group_link(str(user), str(g))
+            add_group_member_link(str(user), str(g))
 
         # PAGES
         for p in random.sample(pages, k=random.randint(1, 2)):
-            follow_page_link(str(user), str(p))
+            add_page_follower_link(str(user), str(p))
 
 
 def seed_faker() -> None:
