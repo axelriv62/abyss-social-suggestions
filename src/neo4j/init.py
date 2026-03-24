@@ -16,7 +16,8 @@ import random
 
 fake = Faker()
 
-graph = Graph(consts.NEO4J_URI)
+graph = Graph(consts.NEO4J_URI, auth=(consts.NEO4J_USER, consts.NEO4J_PASSWORD))
+
 
 
 def generate_groups() -> list[str]:
