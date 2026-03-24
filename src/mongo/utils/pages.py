@@ -5,26 +5,27 @@ This includes functions to create, retrieve, update, and delete pages, as well a
 
 from src.mongo.init import db
 
+from bson import ObjectId
+
 # Get the Pages collection from the MongoDB database
 collection = db["Pages"]
 
 
-def create_page(page_id: str, name: str, tags = None, posts = None) -> dict:
+def create_page(name: str, tags = None, posts = None) -> str:
     """
     Create a new page in the database.
-    :param page_id: Identifier for the page (string).
     :param name: The name of the page (string).
     :param tags: List of tags associated with the page (list, optional).
     :param posts: List of post IDs on the page (list, optional).
     :return: The result of the insert operation (InsertOneResult).
     """
     page = {
-        "_id": page_id,
         "name": name,
         "tags": tags or [],
         "posts": posts or []
     }
-    return collection.insert_one(page)
+    result = collection.insert_one(page)
+    return result.inserted_id
 
 
 def get_page_by_id(page_id: str) -> dict:
@@ -33,7 +34,7 @@ def get_page_by_id(page_id: str) -> dict:
     :param page_id: Identifier for the page (string).
     :return: The page document if found, otherwise None.
     """
-    return collection.find_one({"_id": page_id})
+    return collection.find_one({"_id": ObjectId(page_id) if isinstance(page_id, str) else page_id})
 
 
 def get_all_pages() -> list:
@@ -52,7 +53,7 @@ def update_page(page_id: str, updates: dict) -> dict:
     :return: The result of the update operation (UpdateResult).
     """
     return collection.update_one(
-        {"_id": page_id},
+        {"_id": ObjectId(page_id) if isinstance(page_id, str) else page_id},
         {"$set": updates}
     )
 
@@ -74,7 +75,7 @@ def add_post(page_id: str, post_id: str) -> dict:
     :return: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": page_id},
+        {"_id": ObjectId(page_id) if isinstance(page_id, str) else page_id},
         {"$addToSet": {"posts": post_id}}
     )
 
@@ -87,6 +88,6 @@ def remove_post(page_id: str, post_id: str) -> dict:
     :returns: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": page_id},
+        {"_id": ObjectId(page_id) if isinstance(page_id, str) else page_id},
         {"$pull": {"posts": post_id}}
     )

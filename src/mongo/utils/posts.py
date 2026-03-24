@@ -5,24 +5,25 @@ This includes functions to create, retrieve, update, and delete posts, as well a
 
 from src.mongo.init import db
 
+from bson import ObjectId
+
 # Get the Posts collection from the MongoDB database
 collection = db["Posts"]
 
 
-def create_post(post_id: str, user_id: str, content: str) -> dict:
+def create_post(user_id, content: str):
     """
     Create a new post in the database.
-    :param post_id: Unique identifier for the post (string).
     :param user_id: The ID of the user who created the post (string).
     :param content: The content/text of the post (string).
-    :return: The result of the insert operation (dict).
+    :return: The inserted post ID (ObjectId).
     """
     post = {
-        "_id": post_id,
         "userId": user_id,
         "content": content
     }
-    return collection.insert_one(post)
+    result = collection.insert_one(post)
+    return result.inserted_id
 
 
 def get_post_by_id(post_id: str) -> dict:
@@ -31,7 +32,7 @@ def get_post_by_id(post_id: str) -> dict:
     :param post_id: Unique identifier for the post (string).
     :return: The post document if found, otherwise None (dict).
     """
-    return collection.find_one({"_id": post_id})
+    return collection.find_one({"_id": ObjectId(post_id) if isinstance(post_id, str) else post_id})
 
 
 def get_all_posts() -> list:
@@ -59,7 +60,7 @@ def update_post(post_id: str, updates: dict) -> dict:
     :return: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": post_id},
+        {"_id": ObjectId(post_id) if isinstance(post_id, str) else post_id},
         {"$set": updates}
     )
 
@@ -70,4 +71,4 @@ def delete_post(post_id: str):
     :param post_id: Identifier for the post to delete (string).
     :return: The result of the delete operation (dict).
     """
-    return collection.delete_one({"_id": post_id})
+    return collection.delete_one({"_id": ObjectId(post_id) if isinstance(post_id, str) else post_id})
