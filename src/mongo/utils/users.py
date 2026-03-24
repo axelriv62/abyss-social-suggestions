@@ -5,41 +5,44 @@ This includes functions to create, retrieve, update, and delete users, as well a
 
 from src.mongo.init import db
 
+from bson import ObjectId
+
 # Get the Users collection from the MongoDB database
 collection = db["Users"]
 
 
-def create_user(user_id: str, username: str, email: str, role="USER", friends=None, groups=None, pages=None) -> dict:
+def create_user(username: str, email: str, role="USER", friends = None, groups = None, pages = None, usersBanned = None) -> str:
     """
     Create a new user in the database.
-    :param user_id: Unique identifier for the user (string).
     :param username: The username of the user (string).
     :param email: The email address of the user (string).
     :param role: The role of the user (string, default "USER").
     :param friends: List of friend user IDs (list, optional).
     :param groups: List of group IDs the user belongs to (list, optional).
     :param pages: List of page IDs the user follows (list, optional).
-    :return: The result of the insert operation (InsertOneResult).
+    :param usersBanned: List of user IDs that this user has banned (list, optional).
+    :return: The identifier of the newly created user (string).
     """
     user = {
-        "_id": user_id,
         "username": username,
         "email": email,
         "role": role,
         "friends": friends or [],
         "groups": groups or [],
-        "pages": pages or []
+        "pages": pages or [],
+        "usersBanned": usersBanned or []
     }
-    return collection.insert_one(user)
+    result = collection.insert_one(user)
+    return result.inserted_id
 
 
 def get_user_by_id(user_id: str) -> dict:
     """
     Retrieve a user from the database by their user ID.
-    :param user_id: Unique identifier for the user (string).
+    :param user_id: Unique identifier for the user.
     :return: The user document if found, otherwise None.
     """
-    return collection.find_one({"_id": user_id})
+    return collection.find_one({"_id": ObjectId(user_id) if isinstance(user_id, str) else user_id})
 
 
 def get_all_users() -> list:
@@ -58,7 +61,7 @@ def update_user(user_id: str, updates: dict) -> dict:
     :return: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": user_id},
+        {"_id": ObjectId(user_id) if isinstance(user_id, str) else user_id},
         {"$set": updates}
     )
 
