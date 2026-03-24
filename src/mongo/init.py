@@ -28,19 +28,19 @@ users_validator = {
             },
             "friends": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             },
             "groups": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             },
             "pages": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             },
             "usersBanned": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             }
         }
     }
@@ -52,15 +52,15 @@ posts_validator = {
         "bsonType": "object",
         "required": ["userId", "content"],
         "properties": {
-            "userId": {"bsonType": "string"},
+            "userId": {"bsonType": "objectId"},
             "content": {"bsonType": "string"},
             "likes": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             },
             "dislikes": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             }
         }
     }
@@ -72,7 +72,7 @@ comments_validator = {
         "bsonType": "object",
         "required": ["postId", "content"],
         "properties": {
-            "postId": {"bsonType": "string"},
+            "postId": {"bsonType": "objectId"},
             "content": {"bsonType": "string"}
         }
     }
@@ -91,7 +91,7 @@ groups_validator = {
             },
             "posts": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             }
         }
     }
@@ -110,7 +110,7 @@ pages_validator = {
             },
             "posts": {
                 "bsonType": "array",
-                "items": {"bsonType": "string"}
+                "items": {"bsonType": "objectId"}
             }
         }
     }

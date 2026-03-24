@@ -5,26 +5,27 @@ This includes functions to create, retrieve, update, and delete groups, as well 
 
 from src.mongo.init import db
 
+from bson import ObjectId
+
 # Get the Groups collection from the MongoDB database
 collection = db["Groups"]
 
 
-def create_group(group_id: str, name: str, tags=None, posts=None) -> dict:
+def create_group(name: str, tags=None, posts=None) -> str:
     """
     Create a new group in the database.
-    :param group_id: Identifier for the group (string).
     :param name: The name of the group (string).
     :param tags: List of tags associated with the group (list, optional).
     :param posts: List of post IDs in the group (list, optional).
-    :return: The result of the insert operation (dict).
+    :return: The identifier of the newly created group (string).
     """
     group = {
-        "_id": group_id,
         "name": name,
         "tags": tags or [],
         "posts": posts or []
     }
-    return collection.insert_one(group)
+    result = collection.insert_one(group)
+    return result.inserted_id
 
 
 def get_group_by_id(group_id: str) -> dict:
@@ -33,7 +34,7 @@ def get_group_by_id(group_id: str) -> dict:
     :param group_id: Identifier for the group (string).
     :return: The group document if found, otherwise None (dict).
     """
-    return collection.find_one({"_id": group_id})
+    return collection.find_one({"_id": ObjectId(group_id) if isinstance(group_id, str) else group_id})
 
 
 def get_all_groups() -> list:
@@ -52,7 +53,7 @@ def update_group(group_id: str, updates: dict) -> dict:
     :return: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": group_id},
+        {"_id": ObjectId(group_id) if isinstance(group_id, str) else group_id},
         {"$set": updates}
     )
 
@@ -63,7 +64,7 @@ def delete_group(group_id: str) -> dict:
     :param group_id: Identifier for the group (string).
     :return: The result of the delete operation (dict).
     """
-    return collection.delete_one({"_id": group_id})
+    return collection.delete_one({"_id": ObjectId(group_id) if isinstance(group_id, str) else group_id})
 
 
 def add_post(group_id: str, post_id: str) -> dict:
@@ -74,7 +75,7 @@ def add_post(group_id: str, post_id: str) -> dict:
     :return: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": group_id},
+        {"_id": ObjectId(group_id) if isinstance(group_id, str) else group_id},
         {"$addToSet": {"posts": post_id}}
     )
 
@@ -87,6 +88,6 @@ def remove_post(group_id: str, post_id: str) -> dict:
     :return: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": group_id},
+        {"_id": ObjectId(group_id) if isinstance(group_id, str) else group_id},
         {"$pull": {"posts": post_id}}
     )

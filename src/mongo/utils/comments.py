@@ -5,24 +5,25 @@ This includes functions to create, retrieve, update, and delete comments, as wel
 
 from src.mongo.init import db
 
+from bson import ObjectId
+
 # Get the Comments collection from the MongoDB database
 collection = db["Comments"]
 
 
-def create_comment(comment_id: str, post_id: str, content: str) -> dict:
+def create_comment(post_id: str, content: str) -> str:
     """
     Create a new comment in the database.
-    :param comment_id: Identifier for the comment (string).
     :param post_id: Identifier for the post this comment belongs to (string).
     :param content: The content of the comment (string).
-    :return: The result of the insert operation (InsertOneResult).
+    :return: The inserted comment ID (ObjectId).
     """
     comment = {
-        "_id": comment_id,
         "postId": post_id,
         "content": content
     }
-    return collection.insert_one(comment)
+    result = collection.insert_one(comment)
+    return result.inserted_id
 
 
 def get_comment_by_id(comment_id: str) -> dict:
@@ -31,7 +32,7 @@ def get_comment_by_id(comment_id: str) -> dict:
     :param comment_id: Identifier for the comment (string).
     :return: The comment document if found, otherwise None.
     """
-    return collection.find_one({"_id": comment_id})
+    return collection.find_one({"_id": ObjectId(comment_id) if isinstance(comment_id, str) else comment_id})
 
 
 def get_all_comments() -> list:
@@ -59,7 +60,7 @@ def update_comment(comment_id: str, updates: dict) -> dict:
     :return: The result of the update operation (UpdateResult).
     """
     return collection.update_one(
-        {"_id": comment_id},
+        {"_id": ObjectId(comment_id) if isinstance(comment_id, str) else comment_id},
         {"$set": updates}
     )
 
@@ -70,4 +71,4 @@ def delete_comment(comment_id: str) -> dict:
     :param comment_id: Identifier for the comment to delete (string).
     :return: The result of the delete operation (DeleteResult).
     """
-    return collection.delete_one({"_id": comment_id})
+    return collection.delete_one({"_id": ObjectId(comment_id) if isinstance(comment_id, str) else comment_id})

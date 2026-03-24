@@ -21,33 +21,30 @@ def reset_db() -> None:
 
 # --- USER MANAGEMENT ---
 
-def create_user(user_id: str, username: str, role: str = "USER", profile_picture: bytes = None) -> None:
+def update_user(user_id: str, username: str = None, role: str = None, profile_picture: bytes = None) -> None:
     """
-    Create or update a user in the graph.
+    Create or update a user in the graph. Uses MERGE to create if doesn't exist, update if does.
     :param user_id: The identifier of the user (string).
-    :param username: The username of the user (string).
+    :param username: The username of the user (string, optional).
     :param role: The role of the user, by default "USER" (string, optional).
     :param profile_picture: The profile picture of the user (binary data, optional).
     """
-    query = """
-    MERGE (u:User {id: $id})
-    SET u.username = $username
-    SET u.role = $role
-    SET u.profilePicture = $profile_picture
-    """
-    graph.run(query, id=user_id, username=username, role=role, profile_picture=profile_picture)
+    updates = {}
+    if username is not None:
+        updates["username"] = username
+    if role is not None:
+        updates["role"] = role
+    if profile_picture is not None:
+        updates["profilePicture"] = profile_picture
 
-
-def update_user(user_id: str, updates: dict) -> None:
-    """
-    Update user information in the graph.
-    :param user_id: The identifier of the user to update (string).
-    :param updates: A dictionary containing the fields to update (dict).
-    """
-    set_clauses = ", ".join([f"u.{key} = ${key}" for key in updates.keys()])
-    query = f"MATCH (u:User {{id: $id}}) SET {set_clauses}"
-    params = {"id": user_id, **updates}
-    graph.run(query, **params)
+    if not updates:
+        # Just ensure the node exists
+        graph.run("MERGE (u:User {id: $id})", id=user_id)
+    else:
+        set_clauses = ", ".join([f"u.{key} = ${key}" for key in updates.keys()])
+        query = f"MERGE (u:User {{id: $id}}) SET {set_clauses}"
+        params = {"id": user_id, **updates}
+        graph.run(query, **params)
 
 
 def delete_user(user_id: str) -> None:
@@ -116,18 +113,26 @@ def remove_ban_link(user_id: str, banned_id: str) -> None:
 
 # --- PAGE MANAGEMENT ---
 
-def create_page(page_id: str, name: str, tags: list = None) -> None:
+def update_page(page_id: str, name: str = None, **kwargs) -> None:
     """
-    Create or update a page in the graph with its metadata.
-    :param page_id: The identifier of the page (string).
-    :param name: The name of the page (string).
-    :param tags: A list of tags associated with the page (list of strings, optional).
+    Create or update a page in the graph. Uses MERGE to create if doesn't exist, update if does.
+    :param page_id: The identifier of the page to update (string).
+    :param name: The name of the page (string, optional).
+    :param kwargs: Additional fields to update (dict).
     """
-    query = "MERGE (p:Page {id: $id}) SET p.name = $name, p.tags = $tags"
-    graph.run(query, id=page_id, name=name, tags=tags or [])
+    updates = {"name": name} if name else {}
+    updates.update(kwargs)
+
+    if not updates:
+        graph.run("MERGE (p:Page {id: $id})", id=page_id)
+    else:
+        set_clauses = ", ".join([f"p.{key} = ${key}" for key in updates.keys()])
+        query = f"MERGE (p:Page {{id: $id}}) SET {set_clauses}"
+        params = {"id": page_id, **updates}
+        graph.run(query, **params)
 
 
-def follow_page_link(user_id: str, page_id: str) -> None:
+def add_page_follower_link(user_id: str, page_id: str) -> None:
     """
     Create a FOLLOWS relationship between a user and a page.
     :param user_id: The identifier of the user (string).
@@ -136,6 +141,19 @@ def follow_page_link(user_id: str, page_id: str) -> None:
     query = """
     MATCH (u:User {id: $uid}), (p:Page {id: $pid})
     MERGE (u)-[:FOLLOWS]->(p)
+    """
+    graph.run(query, uid=user_id, pid=page_id)
+
+
+def remove_page_follower_link(user_id: str, page_id: str) -> None:
+    """
+    Delete a FOLLOWS relationship between a user and a page.
+    :param user_id: The identifier of the user (string).
+    :param page_id: The identifier of the page (string).
+    """
+    query = """
+    MATCH (u:User {id: $uid})-[r:FOLLOWS]->(p:Page {id: $pid})
+    DELETE r
     """
     graph.run(query, uid=user_id, pid=page_id)
 
@@ -151,17 +169,26 @@ def delete_page(page_id: str) -> None:
 
 # --- GROUP MANAGEMENT ---
 
-def create_group(group_id: str, name: str, tags: list = None) -> None:
+def update_group(group_id: str, name: str = None, **kwargs) -> None:
     """
-    Create or update a group node in the graph with its metadata.
-    :param group_id: The identifier of the group (string).
-    :param name: The name of the group (string).
-    :param tags: A list of tags associated with the group (list of strings, optional).
+    Create or update a group in the graph. Uses MERGE to create if doesn't exist, update if does.
+    :param group_id: The identifier of the group to update (string).
+    :param name: The name of the group (string, optional).
+    :param kwargs: Additional fields to update (dict).
     """
-    query = "MERGE (g:Group {id: $id}) SET g.name = $name, g.tags = $tags"
-    graph.run(query, id=group_id, name=name, tags=tags or [])
+    updates = {"name": name} if name else {}
+    updates.update(kwargs)
 
-def add_group_link(user_id: str, group_id: str) -> None:
+    if not updates:
+        graph.run("MERGE (g:Group {id: $id})", id=group_id)
+    else:
+        set_clauses = ", ".join([f"g.{key} = ${key}" for key in updates.keys()])
+        query = f"MERGE (g:Group {{id: $id}}) SET {set_clauses}"
+        params = {"id": group_id, **updates}
+        graph.run(query, **params)
+
+
+def add_group_member_link(user_id: str, group_id: str) -> None:
     """
     Create a MEMBER relationship between a user and a group.
     :param user_id: The identifier of the user (string).
@@ -170,6 +197,19 @@ def add_group_link(user_id: str, group_id: str) -> None:
     query = """
     MATCH (u:User {id: $uid}), (g:Group {id: $gid})
     MERGE (u)-[:MEMBER]->(g)
+    """
+    graph.run(query, uid=user_id, gid=group_id)
+
+
+def remove_group_member_link(user_id: str, group_id: str) -> None:
+    """
+    Delete a MEMBER relationship between a user and a group.
+    :param user_id: The identifier of the user (string).
+    :param group_id: The identifier of the group (string).
+    """
+    query = """
+    MATCH (u:User {id: $uid})-[r:MEMBER]->(g:Group {id: $gid})
+    DELETE r
     """
     graph.run(query, uid=user_id, gid=group_id)
 
