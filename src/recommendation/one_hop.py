@@ -46,7 +46,6 @@ def recommend_users_1hop(driver: Any, user_id: int, top_k: int = 10) -> List[Dic
             groups_similarity = jaccard_similarity(set(row["my_groups"]), set(row["other_groups"]))
             pages_similarity = jaccard_similarity(set(row["my_pages"]), set(row["other_pages"]))
 
-            # Score moyen des trois similarités
             score = (friends_similarity + groups_similarity + pages_similarity) / 3
 
             results.append({
@@ -57,7 +56,6 @@ def recommend_users_1hop(driver: Any, user_id: int, top_k: int = 10) -> List[Dic
                 "pages_similarity": pages_similarity
             })
 
-        # Triez par score décroissant, puis par id croissant
         results.sort(key=lambda x: (-x["score"], x["id"]))
         return results[:top_k]
 
@@ -87,7 +85,6 @@ def recommend_groups_1hop(driver: Any, user_id: int, top_k: int = 10) -> List[Di
         results = []
 
         for row in rows:
-            # Jaccard similarity entre amis et membres du groupe
             similarity = jaccard_similarity(set(row["my_friends"]), set(row["group_members"]))
 
             if similarity > 0:
@@ -97,7 +94,6 @@ def recommend_groups_1hop(driver: Any, user_id: int, top_k: int = 10) -> List[Di
                     "similarity": similarity
                 })
 
-        # Triez par score décroissant, puis par id croissant
         results.sort(key=lambda x: (-x["score"], x["id"]))
         return results[:top_k]
 
@@ -127,7 +123,6 @@ def recommend_pages_1hop(driver: Any, user_id: int, top_k: int = 10) -> List[Dic
         results = []
 
         for row in rows:
-            # Jaccard similarity entre amis et followers de la page
             similarity = jaccard_similarity(set(row["my_friends"]), set(row["page_followers"]))
 
             if similarity > 0:
@@ -137,6 +132,5 @@ def recommend_pages_1hop(driver: Any, user_id: int, top_k: int = 10) -> List[Dic
                     "similarity": similarity
                 })
 
-        # Triez par score décroissant, puis par id croissant
         results.sort(key=lambda x: (-x["score"], x["id"]))
         return results[:top_k]
