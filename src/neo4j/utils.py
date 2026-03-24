@@ -12,6 +12,18 @@ graph = Graph(consts.NEO4J_URI, auth=(consts.NEO4J_USER, consts.NEO4J_PASSWORD))
 
 
 
+def test_neo4j_connection() -> bool:
+    """
+    Test if Neo4j connection is working.
+    :return: True if connection successful, raises exception otherwise.
+    """
+    try:
+        result = graph.run("RETURN 1 as test").to_table()
+        return True
+    except Exception as e:
+        raise ConnectionError(f"Failed to connect to Neo4j: {e}")
+
+
 def reset_db() -> None:
     """
     Remove all nodes and relationships from the graph.

@@ -243,15 +243,18 @@ def watch(collection_name, handler) -> None:
         except Exception as e:
             print(f"[{collection_name}] Error: {e}")
 
+def main() -> None:
+    """
+    Main function to start watching MongoDB collections and synchronizing changes to Neo4j.
+    """
+    threads = [
+        threading.Thread(target=watch, args=("Users", sync_users)),
+        threading.Thread(target=watch, args=("Groups", sync_groups)),
+        threading.Thread(target=watch, args=("Pages", sync_pages)),
+    ]
 
-threads = [
-    threading.Thread(target=watch, args=("Users", sync_users)),
-    threading.Thread(target=watch, args=("Groups", sync_groups)),
-    threading.Thread(target=watch, args=("Pages", sync_pages)),
-]
+    for t in threads:
+        t.start()
 
-for t in threads:
-    t.start()
-
-for t in threads:
-    t.join()
+    for t in threads:
+        t.join()
