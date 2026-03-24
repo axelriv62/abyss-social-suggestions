@@ -8,7 +8,8 @@ It serves as the core interface for interacting with the Neo4j database in the c
 from src import user_consts as consts
 from py2neo import Graph
 
-graph = Graph(consts.NEO4J_URI)
+graph = Graph(consts.NEO4J_URI, auth=(consts.NEO4J_USER, consts.NEO4J_PASSWORD))
+
 
 
 def reset_db() -> None:
