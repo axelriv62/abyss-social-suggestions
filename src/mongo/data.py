@@ -82,12 +82,12 @@ def generate_users(groups, pages) -> list[dict]:
     for i in range(consts.NB_USERS):
         user_groups = random.sample(
             [g["_id"] for g in groups],
-            k=random.randint(1, 3)
+            k=random.randint(5, 8)
         )
 
         user_pages = random.sample(
             [p["_id"] for p in pages],
-            k=random.randint(1, 3)
+            k=random.randint(5, 8)
         )
 
         users.append({

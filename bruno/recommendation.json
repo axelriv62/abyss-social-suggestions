@@ -1,0 +1,216 @@
+{
+  "info": {
+    "name": "Recommendation API",
+    "_postman_id": "8b0d8c12-6b2d-4c0f-9b2e-123456789abc",
+    "description": "This collection contains API endpoints for testing the recommendation system. It includes endpoints for retrieving recommendations based on 1-hop, K-hop, and negative link strategies for users, groups, and pages.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Root",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": [""]
+        }
+      }
+    },
+    {
+      "name": "Users 1-hop",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/users/1hop/{ID}?top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "users", "1hop", "1"],
+          "query": [
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Groups 1-hop",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/groups/1hop/{ID}?top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "groups", "1hop", "1"],
+          "query": [
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pages 1-hop",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/pages/1hop/{ID}?top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "pages", "1hop", "1"],
+          "query": [
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Users K-hop",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/users/khop/{ID}?k_hop=2&top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "users", "khop", "1"],
+          "query": [
+            {
+              "key": "k_hop",
+              "value": "2"
+            },
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Groups K-hop",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/groups/khop/{ID}?k_hop=2&top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "groups", "khop", "1"],
+          "query": [
+            {
+              "key": "k_hop",
+              "value": "2"
+            },
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pages K-hop",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/pages/khop/{ID}?k_hop=2&top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "pages", "khop", "1"],
+          "query": [
+            {
+              "key": "k_hop",
+              "value": "2"
+            },
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Users neg_link",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/users/neg_link/{ID}?limit=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "users", "neg_link", "1"],
+          "query": [
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Groups neg_link",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/groups/neg_link/{ID}?limit=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "groups", "neg_link", "1"],
+          "query": [
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pages neg_link",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/pages/neg_link/{ID}?limit=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "pages", "neg_link", "1"],
+          "query": [
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

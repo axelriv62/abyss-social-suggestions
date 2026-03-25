@@ -1,6 +1,9 @@
 pymongo
 py2neo
 faker
+pytest
+numpy
+scipy
 fastapi
 fastapi[standard]
 neo4j

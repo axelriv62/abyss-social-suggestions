@@ -1,0 +1,15 @@
+meta {
+  name: Pages neg_link
+  type: http
+  seq: 10
+}
+
+get {
+  url: http://localhost:8000/recommend/pages/neg_link/{ID}?limit=10
+  body: none
+  auth: none
+}
+
+params:query {
+  top_k: 10
+}

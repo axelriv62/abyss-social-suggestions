@@ -1,29 +1,50 @@
-from typing import Dict, List, Any, Tuple
-from ..one_hop import recommend_users_1hop, recommend_groups_1hop, recommend_pages_1hop
+from src.recommendation.one_hop import recommend_users_1hop, recommend_groups_1hop, recommend_pages_1hop
+from src.recommendation.k_hop import recommend_users_khop, recommend_groups_khop, recommend_pages_khop
+from src.recommendation.neg_link import recommend_users, recommend_groups, recommend_pages
+
+from typing import Dict
 
 
-def simple_eval(
-        driver: Any,
-        user_id: int,
-        test_data: Dict[str, List[int]],
-        top_k: int = 10
-) -> Dict[str, float]:
+def simple_eval(user_id: str, test_data: Dict, top_k: int = 10,
+                weights: Dict[str, float] = None, algorithm: str = "1hop",
+                k_hop_distance: int = 2) -> Dict:
     """
-    Evaluate predictions using a simple test set.
+    Evaluate recommendation system on test data with optional weighted scores.
 
-    Args:
-        driver: Neo4j driver
-        user_id: ID of the user to evaluate
-        test_data: Dictionary containing expected data
-                   {"users": [id1, id2], "groups": [id1], "pages": [id1, id2, id3]}
-        top_k: Number of recommendations to return
-
-    Returns:
-        Dictionary with precision metrics for each type
+    :param user_id: User ID to evaluate.
+    :param test_data: Dictionary with keys 'users', 'groups', 'pages'.
+    :param top_k: Number of recommendations to retrieve.
+    :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight'.
+    :param algorithm: Algorithm to use ('1hop', 'khop', or 'neglink'). Default: '1hop'.
+    :param k_hop_distance: Distance for k-hop algorithm. Default: 2.
+    :return: Dictionary with precision, recall, and F1 scores.
     """
-    recommended_users = recommend_users_1hop(driver, user_id, top_k)
-    recommended_groups = recommend_groups_1hop(driver, user_id, top_k)
-    recommended_pages = recommend_pages_1hop(driver, user_id, top_k)
+    if weights is None:
+        weights = {
+            'friends_weight': 1/3,
+            'groups_weight': 1/3,
+            'pages_weight': 1/3
+        }
+
+    if algorithm == "1hop":
+        recommended_users = recommend_users_1hop(user_id, top_k, weights)
+        recommended_groups = recommend_groups_1hop(user_id, top_k, weights)
+        recommended_pages = recommend_pages_1hop(user_id, top_k, weights)
+
+
+    elif algorithm == "khop":
+        recommended_users = recommend_users_khop(user_id, k_hop=k_hop_distance, top_k=top_k)
+        recommended_groups = recommend_groups_khop(user_id, k_hop=k_hop_distance, top_k=top_k)
+        recommended_pages = recommend_pages_khop(user_id, k_hop=k_hop_distance, top_k=top_k)
+
+    elif algorithm == "neglink":
+        recommended_users = recommend_users(str(user_id))
+        recommended_groups = recommend_groups(str(user_id))
+        recommended_pages = recommend_pages(str(user_id))
+
+    else:
+        raise ValueError(f"Unknown algorithm: {algorithm}")
+
 
     rec_user_ids = {r["id"] for r in recommended_users}
     rec_group_ids = {r["id"] for r in recommended_groups}
