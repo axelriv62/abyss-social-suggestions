@@ -91,43 +91,25 @@ def sync_users(change) -> None:
 
         # Handle friends array changes
         if "friends" in updated:
-            old_doc = db["Users"].find_one({"_id": ObjectId(doc_id) if isinstance(doc_id, str) else doc_id})
-            old_friends = _convert_list_to_strings(old_doc.get("friends", []) if old_doc else [])
-            new_friends = _convert_list_to_strings(updated.get("friends", []))
+            all_friends = _convert_list_to_strings(doc.get("friends", []))
 
-            # Friends added
-            for friend_id in new_friends - old_friends:
+            # Friends
+            for friend_id in all_friends:
                 try:
                     add_friend_link(doc_id, friend_id)
                 except Exception as e:
-                    print(f"[Friends Add] Error linking {doc_id} -> {friend_id}: {e}")
-
-            # Friends removed
-            for friend_id in old_friends - new_friends:
-                try:
-                    remove_friend_link(doc_id, friend_id)
-                except Exception as e:
-                    print(f"[Friends Remove] Error unlinking {doc_id} -> {friend_id}: {e}")
+                    print(f"[Friends Add] Error linking {doc_id} -> {friend_id}: {e}", flush=True)
 
         # Handle banned users changes
         if "usersBanned" in updated:
-            old_doc = db["Users"].find_one({"_id": ObjectId(doc_id) if isinstance(doc_id, str) else doc_id})
-            old_banned = _convert_list_to_strings(old_doc.get("usersBanned", []) if old_doc else [])
-            new_banned = _convert_list_to_strings(updated.get("usersBanned", []))
+            all_banned = _convert_list_to_strings(doc.get("usersBanned", []))
 
             # Users banned
-            for banned_id in new_banned - old_banned:
+            for banned_id in all_banned:
                 try:
                     add_ban_link(doc_id, banned_id)
                 except Exception as e:
                     print(f"[Ban Add] Error banning {banned_id} by {doc_id}: {e}")
-
-            # Users unbanned
-            for banned_id in old_banned - new_banned:
-                try:
-                    remove_ban_link(doc_id, banned_id)
-                except Exception as e:
-                    print(f"[Ban Remove] Error unbanning {banned_id} by {doc_id}: {e}")
 
         # Handle groups array changes
         if "groups" in updated:
