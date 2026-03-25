@@ -5,22 +5,22 @@ This script resets the target collections and generates randomized users,
 groups, pages, posts, and comments for local development/testing.
 """
 
-import random
+from src import user_consts as consts
+
 from faker import Faker
-from src.mongo.init import db
+from pymongo import MongoClient
+import random
+
+client = MongoClient(consts.MONGO_URI)
+db = client[consts.MONGO_DB]
 
 fake = Faker()
 
-# Dataset sizes used by the generators below.
-NUM_USERS = 30
-NUM_GROUPS = 8
-NUM_PAGES = 8
-NUM_POSTS = 50
-NUM_COMMENTS = 50
 
-
-def reset_db():
-    """Remove all documents from Users, Groups, Pages, Posts, and Comments."""
+def reset_db() -> None:
+    """
+    Remove all documents from Users, Groups, Pages, Posts, and Comments.
+    """
     db["Users"].delete_many({})
     db["Groups"].delete_many({})
     db["Pages"].delete_many({})
@@ -28,60 +28,58 @@ def reset_db():
     db["Comments"].delete_many({})
 
 
-def generate_groups():
+def generate_groups() -> list[dict]:
     """
     Create and insert randomized groups.
-
-    Returns:
-        list[dict]: Inserted group documents.
+    :returns: Inserted group documents (list of dicts).
     """
     groups = []
-    for i in range(NUM_GROUPS):
+    for i in range(consts.NB_GROUPS):
         groups.append({
-            "_id": f"g{i}",
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
             "posts": []
         })
-    db["Groups"].insert_many(groups)
+    result = db["Groups"].insert_many(groups)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(groups, result.inserted_ids):
+        doc["_id"] = id
+
     return groups
 
 
-def generate_pages():
+def generate_pages() -> list[dict]:
     """
     Create and insert randomized pages.
-
-    Returns:
-        list[dict]: Inserted page documents.
+    :returns: Inserted page documents (list of dicts).
     """
     pages = []
-    for i in range(NUM_PAGES):
+    for i in range(consts.NB_PAGES):
         pages.append({
-            "_id": f"p{i}",
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
             "posts": []
         })
-    db["Pages"].insert_many(pages)
+    result = db["Pages"].insert_many(pages)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(pages, result.inserted_ids):
+        doc["_id"] = id
+
     return pages
 
 
-def generate_users(groups, pages):
+def generate_users(groups, pages) -> list[dict]:
     """
     Create and insert randomized users with memberships and friend links.
-
-    Args:
-        groups (list[dict]): Available groups.
-        pages (list[dict]): Available pages.
-
-    Returns:
-        list[dict]: Inserted user documents.
+    :param groups: Available groups to link users to (list of dicts).
+    :param pages: Available pages to link users to (list of dicts).
+    :returns: Inserted user documents (list of dicts).
     """
     users = []
 
-    for i in range(NUM_USERS):
-        user_id = f"u{i}"
-
+    for i in range(consts.NB_USERS):
         user_groups = random.sample(
             [g["_id"] for g in groups],
             k=random.randint(1, 3)
@@ -93,15 +91,20 @@ def generate_users(groups, pages):
         )
 
         users.append({
-            "_id": user_id,
             "username": fake.user_name(),
             "email": fake.email(),
             "friends": [],
             "groups": user_groups,
-            "pages": user_pages
+            "pages": user_pages,
+            "role": "ADMIN" if random.random() < 0.2 else "USER",
+            "usersBanned": []
         })
 
-    db["Users"].insert_many(users)
+    result = db["Users"].insert_many(users)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(users, result.inserted_ids):
+        doc["_id"] = id
 
     for user in users:
         # Build a friend list excluding the current user.
@@ -120,31 +123,29 @@ def generate_users(groups, pages):
     return users
 
 
-def generate_posts(users, groups, pages):
+def generate_posts(users, groups, pages) -> list[dict]:
     """
     Create and insert randomized posts, then attach each post to a group or page.
-
-    Args:
-        users (list[dict]): Available users.
-        groups (list[dict]): Available groups.
-        pages (list[dict]): Available pages.
-
-    Returns:
-        list[dict]: Inserted post documents.
+    :param users: Available users to link posts to (list of dicts).
+    :param groups: Available groups to link posts to (list of dicts).
+    :param pages: Available pages to link posts to (list of dicts).
+    :returns: Inserted post documents (list of dicts).
     """
     posts = []
 
-    for i in range(NUM_POSTS):
+    for i in range(consts.NB_POSTS):
         user = random.choice(users)
-        post_id = f"post{i}"
 
         posts.append({
-            "_id": post_id,
-            "idUser": user["_id"],
+            "userId": user["_id"],
             "content": fake.sentence()
         })
 
-    db["Posts"].insert_many(posts)
+    result = db["Posts"].insert_many(posts)
+
+    # Add the generated IDs to the objects
+    for doc, id in zip(posts, result.inserted_ids):
+        doc["_id"] = id
 
     for post in posts:
         # Distribute posts between groups and pages.
@@ -164,23 +165,17 @@ def generate_posts(users, groups, pages):
     return posts
 
 
-def generate_comments(posts):
+def generate_comments(posts) -> None:
     """
     Create and insert randomized comments linked to existing posts.
-
-    Args:
-        posts (list[dict]): Available posts.
-
-    Returns:
-        None
+    :param posts: Available posts to link comments to (list of dicts).
     """
     comments = []
 
-    for i in range(NUM_COMMENTS):
+    for i in range(consts.NB_COMMENTS):
         post = random.choice(posts)
 
         comments.append({
-            "_id": f"c{i}",
             "postId": post["_id"],
             "content": fake.sentence()
         })
@@ -188,8 +183,10 @@ def generate_comments(posts):
     db["Comments"].insert_many(comments)
 
 
-def main():
-    """Run the full database reset and sample data generation pipeline."""
+def main() -> None:
+    """
+    Run the full database reset and sample data generation pipeline.
+    """
     print("Reset DB...")
     reset_db()
 

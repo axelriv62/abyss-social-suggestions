@@ -1,17 +1,25 @@
+"""
+This module contains tests for Neo4j graph operations related to user management, friendships, and bans.
+
+The tests cover creating users, establishing friendships, banning users, and deleting user nodes.
+Each test verifies the expected outcomes by querying the graph and asserting the results.
+"""
+
 from src.neo4j.init import graph
 from src.neo4j.utils import (
-    sync_user, delete_user_node, add_friend_link,
-    remove_friend_link, add_ban_link
+    create_user, delete_user, add_friend_link, add_ban_link
 )
 
-def reset_test_graph():
+
+def reset_test_graph() -> None:
     """
     Clean up graph data by removing nodes with IDs starting with 'test_'.
     """
     query = "MATCH (n) WHERE n.id STARTS WITH 'test_' DETACH DELETE n"
     graph.run(query)
 
-def test_neo4j_operations():
+
+def test_neo4j_operations() -> None:
     """
     Test all graph-related operations for Day 1 requirements.
     """
@@ -19,8 +27,8 @@ def test_neo4j_operations():
     reset_test_graph()
 
     # Test: Create Users
-    sync_user("test_u1", "alice")
-    sync_user("test_u2", "bob")
+    create_user("test_u1", "alice")
+    create_user("test_u2", "bob")
     user = graph.evaluate("MATCH (u:User {id: 'test_u1'}) RETURN u")
     assert user is not None and user["username"] == "alice"
 
@@ -42,11 +50,12 @@ def test_neo4j_operations():
     assert is_banned is True
 
     # Test: Delete Node
-    delete_user_node("test_u1")
+    delete_user("test_u1")
     user = graph.evaluate("MATCH (u:User {id: 'test_u1'}) RETURN u")
     assert user is None
 
     print("✅ test_neo4j_operations OK")
+
 
 if __name__ == "__main__":
     test_neo4j_operations()

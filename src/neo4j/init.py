@@ -1,56 +1,62 @@
+"""
+This module initializes the Neo4j database with randomized data for users, groups, and pages.
+
+This includes functions to reset the database, generate groups and pages, create users, and link them to friends, groups, and pages.
+The main function orchestrates the entire seeding process.
+"""
+
+from src import user_consts as consts
+from src.neo4j.utils import (
+    reset_db, update_group, update_page, update_user, add_friend_link, add_group_member_link, add_page_follower_link
+)
+
 from py2neo import Graph
-import random
 from faker import Faker
+import random
 
 fake = Faker()
 
-# Login
-graph = Graph("bolt://localhost:7687")
-
-NUM_USERS = 30
-NUM_GROUPS = 8
-NUM_PAGES = 8
+graph = Graph(consts.NEO4J_URI, auth=(consts.NEO4J_USER, consts.NEO4J_PASSWORD))
 
 
-
-# ------------------ RESET ------------------
-def reset_db():
-    graph.run("MATCH (n) DETACH DELETE n")
-
-
-# ------------------ FAKER ------------------
-def generate_groups():
+def generate_groups() -> list[int]:
+    """
+    Create and insert randomized groups.
+    :return: List of group IDs created (list of integers).
+    """
     groups = []
-    for i in range(NUM_GROUPS):
-        graph.run(
-            "CREATE (:Group {id: $id, name: $name})",
-            id=i,
-            name=fake.word()
-        )
+    for i in range(consts.NB_GROUPS):
+        update_group(str(i), fake.word())
         groups.append(i)
     return groups
 
 
-def generate_pages():
+def generate_pages() -> list[int]:
+    """
+    Create and insert randomized pages.
+    :return: List of page IDs created (list of integers).
+    """
     pages = []
-    for i in range(NUM_PAGES):
-        graph.run(
-            "CREATE (:Page {id: $id, name: $name})",
-            id=i,
-            name=fake.word()
-        )
+    for i in range(consts.NB_PAGES):
+        update_page(str(i), fake.word())
         pages.append(i)
     return pages
 
 
-def generate_users(groups, pages):
+def generate_users(groups: list[int], pages: list[int]):
+    """
+    Create and insert randomized users, and link them to random friends, groups, and pages.
+    :param groups: List of group IDs to link users to (list of integers).
+    :param pages: List of page IDs to link users to (list of integers).
+    """
     users = []
 
-    for i in range(NUM_USERS):
-        graph.run(
-            "CREATE (:User {id: $id, username: $username})",
-            id=i,
-            username=fake.user_name()
+    for i in range(consts.NB_USERS):
+        update_user(
+            user_id=str(i),
+            username=fake.user_name(),
+            role="ADMIN" if random.random() < 0.2 else "USER",
+            profile_picture=None
         )
         users.append(i)
 
@@ -59,40 +65,29 @@ def generate_users(groups, pages):
         friends = random.sample(users, k=random.randint(1, 3))
         for f in friends:
             if f != user:
-                graph.run("""
-                    MATCH (u1:User {id: $id1}), (u2:User {id: $id2})
-                    MERGE (u1)-[:FRIEND]->(u2)
-                """, id1=user, id2=f)
+                add_friend_link(str(user), str(f))
 
         # GROUPS
         for g in random.sample(groups, k=random.randint(1, 2)):
-            graph.run("""
-                MATCH (u:User {id: $uid}), (g:Group {id: $gid})
-                CREATE (u)-[:MEMBER_OF]->(g)
-            """, uid=user, gid=g)
+            add_group_member_link(str(user), str(g))
 
         # PAGES
         for p in random.sample(pages, k=random.randint(1, 2)):
-            graph.run("""
-                MATCH (u:User {id: $uid}), (p:Page {id: $pid})
-                CREATE (u)-[:FOLLOWS]->(p)
-            """, uid=user, pid=p)
+            add_page_follower_link(str(user), str(p))
 
 
-def seed_faker():
-    print("Seeding faker data...")
-
+def seed_faker() -> None:
     groups = generate_groups()
     pages = generate_pages()
     generate_users(groups, pages)
 
 
-# ------------------ MAIN ------------------
-def main():
+def main() -> None:
     print("Reset DB...")
     reset_db()
+    print("Seeding faker data...")
     seed_faker()
-    print("Done ✅")
+    print("Done")
 
 
 if __name__ == "__main__":

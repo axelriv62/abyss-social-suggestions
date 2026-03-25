@@ -15,20 +15,17 @@ from src.mongo.utils.pages import (
 )
 
 
-def reset_test_pages():
+def reset_test_pages() -> None:
     """
     Clean up test data by removing all test pages.
-
     Uses regex pattern "^test_" to identify and delete test records only.
     """
     db["Pages"].delete_many({"_id": {"$regex": "^test_"}})
 
 
-def test_pages():
+def test_pages() -> None:
     """
-    Test all page operations.
-
-    Tests the following operations:
+    Test all page operations:
     1. Create a page with tags
     2. Retrieve a page by ID
     3. Get all pages from the database

@@ -1,60 +1,74 @@
+"""
+This module provides utility functions for managing posts in a MongoDB database.
+This includes functions to create, retrieve, update, and delete posts, as well as to get posts by user ID.
+"""
+
 from src.mongo.init import db
+
+from bson import ObjectId
 
 # Get the Posts collection from the MongoDB database
 collection = db["Posts"]
 
-def create_post(post_id: str, id_user: str, content: str):
+
+def create_post(user_id, content: str):
     """
     Create a new post in the database.
-
-    Args:
-        post_id (str): Unique identifier for the post
-        id_user (str): The ID of the user who created the post
-        content (str): The content/text of the post
-
-    Returns:
-        InsertOneResult: The result of the insert operation
+    :param user_id: The ID of the user who created the post (string).
+    :param content: The content/text of the post (string).
+    :return: The inserted post ID (ObjectId).
     """
     post = {
-        "_id": post_id,
-        "idUser": id_user,
+        "userId": user_id,
         "content": content
     }
-    return collection.insert_one(post)
+    result = collection.insert_one(post)
+    return result.inserted_id
 
 
-def get_post_by_id(post_id: str):
-    """Retrieve a post from the database by its post ID."""
-    return collection.find_one({"_id": post_id})
+def get_post_by_id(post_id: str) -> dict:
+    """
+    Retrieve a post from the database by its post ID.
+    :param post_id: Unique identifier for the post (string).
+    :return: The post document if found, otherwise None (dict).
+    """
+    return collection.find_one({"_id": ObjectId(post_id) if isinstance(post_id, str) else post_id})
 
 
-def get_all_posts():
-    """Retrieve all posts from the database and return as a list."""
+def get_all_posts() -> list:
+    """
+    Retrieve all posts from the database and return as a list.
+    :return: A list of all post documents in the database (list).
+    """
     return list(collection.find())
 
 
-def get_posts_by_user(id_user: str):
-    """Retrieve all posts created by a specific user."""
-    return list(collection.find({"idUser": id_user}))
+def get_posts_by_user(user_id: str) -> list:
+    """
+    Retrieve all posts created by a specific user.
+    :param user_id: The ID of the user whose posts to retrieve (string).
+    :return: A list of post documents that belong to the specified user (list).
+    """
+    return list(collection.find({"userId": user_id}))
 
 
-def update_post(post_id: str, updates: dict):
+def update_post(post_id: str, updates: dict) -> dict:
     """
     Update post information in the database.
-
-    Args:
-        post_id (str): The ID of the post to update
-        updates (dict): Dictionary containing the fields to update
-
-    Returns:
-        UpdateResult: The result of the update operation
+    :param post_id: Identifier for the post to update (string).
+    :param updates: A dictionary containing the fields to update (dict).
+    :return: The result of the update operation (dict).
     """
     return collection.update_one(
-        {"_id": post_id},
+        {"_id": ObjectId(post_id) if isinstance(post_id, str) else post_id},
         {"$set": updates}
     )
 
 
 def delete_post(post_id: str):
-    """Delete a post from the database by its post ID."""
-    return collection.delete_one({"_id": post_id})
+    """
+    Delete a post from the database by its post ID.
+    :param post_id: Identifier for the post to delete (string).
+    :return: The result of the delete operation (dict).
+    """
+    return collection.delete_one({"_id": ObjectId(post_id) if isinstance(post_id, str) else post_id})
