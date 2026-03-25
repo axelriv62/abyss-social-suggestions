@@ -3,4 +3,4 @@
 echo "Starting Abyss chatbot server..."
 
 export PYTHONPATH="$PWD"/../../
-fastapi run src/api.py
+fastapi run launch_fastapi_server.py

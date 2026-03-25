@@ -2,7 +2,7 @@ import os
 import requests
 import streamlit as st
 
-CHATBOT_URL = os.getenv("CHATBOT_URL", "http://localhost:8000/movie-rag-agent")
+CHATBOT_URL = os.getenv("CHATBOT_URL", "http://localhost:8000/agent")
 
 with st.sidebar:
     st.header("About")
@@ -10,15 +10,14 @@ with st.sidebar:
         """
         This chatbot interfaces with a
         [LangChain](https://python.langchain.com/docs/get_started/introduction)
-        agents designed to answer questions about posts, and for recommendations.
+        agents designed to answer questions about posts, comments, and recommendations.
         """
     )
-
     st.header("Example Questions")
-    st.markdown("- Summarize what people said in comments of ALice latest post.")
+    st.markdown("- Summarize what people said in comments of Alice's latest post.")
     st.markdown("- Give me the most recent post.")
-    st.markdown("- I love Quentin's posts, can you recommend some for me?.")
-    st.markdown("- Give me recommandations on Peter comments.")
+    st.markdown("- I love Quentin's posts, can you recommend some for me?")
+    st.markdown("- Give me recommendations based on Peter's comments.")
 
 st.title("Abyss Chatbot")
 st.info(
