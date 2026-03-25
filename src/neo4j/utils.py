@@ -77,7 +77,8 @@ def add_friend_link(user_id: str, friend_id: str) -> None:
     :param friend_id: The identifier of the second user (string).
     """
     query = """
-    MATCH (u1:User {id: $id1}), (u2:User {id: $id2})
+    MERGE (u1:User {id: $id1})
+    MERGE (u2:User {id: $id2})
     MERGE (u1)-[:FRIEND]->(u2)
     MERGE (u2)-[:FRIEND]->(u1)
     """
@@ -104,7 +105,8 @@ def add_ban_link(user_id: str, banned_id: str) -> None:
     :param banned_id: The identifier of the user being banned (string).
     """
     query = """
-    MATCH (u:User {id: $uid}), (b:User {id: $bid})
+    MERGE (u:User {id: $uid})
+    MERGE (b:User {id: $bid})
     MERGE (u)-[:BANNED]->(b)
     """
     graph.run(query, uid=user_id, bid=banned_id)
@@ -151,7 +153,8 @@ def add_page_follower_link(user_id: str, page_id: str) -> None:
     :param page_id: The identifier of the page (string).
     """
     query = """
-    MATCH (u:User {id: $uid}), (p:Page {id: $pid})
+    MERGE (u:User {id: $uid})
+    MERGE (p:Page {id: $pid})
     MERGE (u)-[:FOLLOWS]->(p)
     """
     graph.run(query, uid=user_id, pid=page_id)
@@ -207,7 +210,8 @@ def add_group_member_link(user_id: str, group_id: str) -> None:
     :param group_id: The identifier of the group (string).
     """
     query = """
-    MATCH (u:User {id: $uid}), (g:Group {id: $gid})
+    MERGE (u:User {id: $uid})
+    MERGE (g:Group {id: $gid})
     MERGE (u)-[:MEMBER]->(g)
     """
     graph.run(query, uid=user_id, gid=group_id)
