@@ -1,26 +1,39 @@
-from typing import Dict, List, Any
-from .jaccard import jaccard_similarity
+"""
+This module handles k-hop recommendation scenarios for users, groups, and pages.
+It uses Jaccard similarity on friends reachable within k hops with optional weighted scoring.
+"""
+
+from typing import List, Dict
+from src.recommendation.jaccard import jaccard_similarity
+from src.neo4j.init import graph
 
 
-def recommend_users_khop(driver: Any, user_id: int, k_hop: int = 2, top_k: int = 10) -> List[Dict[str, Any]]:
+def recommend_users_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
+                         weights: Dict[str, float] = None) -> List[Dict]:
     """
-    Recommend users using k-hop neighborhood and Jaccard similarity on:
-    - mutual friends
-    - common groups
-    - common pages
+    Recommend users using k-hop neighborhood with Jaccard similarity on friends, groups, and pages.
 
-    Parameters:
-        driver: Neo4j driver
-        user_id: target user id
-        k_hop: max hop distance in FRIEND graph
-        top_k: number of recommendations returned
+    :param user_id: The identifier of the user (string).
+    :param k_hop: Maximum hop distance in FRIEND graph (int, default: 2).
+    :param top_k: The maximum number of recommendations to return (int).
+    :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight' for weighted scoring.
+    :return: List of recommended users with their score and similarity metrics.
     """
     if top_k <= 0 or k_hop <= 0:
         return []
 
-    query = """
-    MATCH (me:User {id: $user_id})
-    MATCH (me)-[:FRIEND*1..$k_hop]-(other:User)
+    if weights is None:
+        weights = {
+            'friends_weight': 1/3,
+            'groups_weight': 1/3,
+            'pages_weight': 1/3
+        }
+
+    k_hop = min(k_hop, 3)
+
+    query = f"""
+    MATCH (me:User {{id: $user_id}})
+    MATCH (me)-[:FRIEND*1..{k_hop}]-(other:User)
     WHERE other.id <> me.id
       AND NOT (me)-[:FRIEND]-(other)
       AND NOT (me)-[:BANNED]-(other)
@@ -31,10 +44,10 @@ def recommend_users_khop(driver: Any, user_id: int, k_hop: int = 2, top_k: int =
     OPTIONAL MATCH (other)-[:FRIEND]-(of:User)
     WITH me, other, my_friends, collect(DISTINCT of.id) AS other_friends
 
-    OPTIONAL MATCH (me)-[:MEMBER_OF]->(g:Group)
+    OPTIONAL MATCH (me)-[:MEMBER]->(g:Group)
     WITH me, other, my_friends, other_friends, collect(DISTINCT g.id) AS my_groups
 
-    OPTIONAL MATCH (other)-[:MEMBER_OF]->(og:Group)
+    OPTIONAL MATCH (other)-[:MEMBER]->(og:Group)
     WITH me, other, my_friends, other_friends, my_groups, collect(DISTINCT og.id) AS other_groups
 
     OPTIONAL MATCH (me)-[:FOLLOWS]->(p:Page)
@@ -53,85 +66,116 @@ def recommend_users_khop(driver: Any, user_id: int, k_hop: int = 2, top_k: int =
         other_pages
     """
 
-    with driver.session() as session:
-        rows = session.run(query, user_id=user_id, k_hop=k_hop)
-        results = []
+    rows = graph.run(query, user_id=user_id).data()
+    results = []
 
-        for row in rows:
-            friends_similarity = jaccard_similarity(set(row["my_friends"]), set(row["other_friends"]))
-            groups_similarity = jaccard_similarity(set(row["my_groups"]), set(row["other_groups"]))
-            pages_similarity = jaccard_similarity(set(row["my_pages"]), set(row["other_pages"]))
+    for row in rows:
+        friends_similarity = jaccard_similarity(set(row["my_friends"]), set(row["other_friends"]))
+        groups_similarity = jaccard_similarity(set(row["my_groups"]), set(row["other_groups"]))
+        pages_similarity = jaccard_similarity(set(row["my_pages"]), set(row["other_pages"]))
 
-            score = (friends_similarity + groups_similarity + pages_similarity) / 3
+        score = (
+            weights['friends_weight'] * friends_similarity +
+            weights['groups_weight'] * groups_similarity +
+            weights['pages_weight'] * pages_similarity
+        )
 
-            results.append({
-                "id": row["id"],
-                "score": score,
-                "friends_similarity": friends_similarity,
-                "groups_similarity": groups_similarity,
-                "pages_similarity": pages_similarity
-            })
+        results.append({
+            "id": row["id"],
+            "score": score,
+            "friends_similarity": friends_similarity,
+            "groups_similarity": groups_similarity,
+            "pages_similarity": pages_similarity
+        })
 
-        results.sort(key=lambda x: (-x["score"], x["id"]))
-        return results[:top_k]
+    results.sort(key=lambda x: (-x["score"], x["id"]))
+    return results[:top_k]
 
 
-def recommend_groups_khop(driver: Any, user_id: int, k_hop: int = 2, top_k: int = 10) -> List[Dict[str, Any]]:
+def recommend_groups_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
+                          weights: Dict[str, float] = None) -> List[Dict]:
     """
-    Recommend groups using k-hop friendship neighborhood and Jaccard similarity on:
-    - users reachable within k hops
-    - members of the group
+    Recommend groups based on k-hop friendship neighborhood with Jaccard similarity.
+
+    :param user_id: The identifier of the user (string).
+    :param k_hop: Maximum hop distance in FRIEND graph (int, default: 2).
+    :param top_k: The maximum number of recommendations to return (int).
+    :param weights: Optional dict with 'friends_weight', 'groups_weight', 'pages_weight'.
+    :return: List of recommended groups with their score.
     """
     if top_k <= 0 or k_hop <= 0:
         return []
 
-    query = """
-    MATCH (me:User {id: $user_id})
-    MATCH (g:Group)
-    WHERE NOT (me)-[:MEMBER_OF]->(g)
+    if weights is None:
+        weights = {
+            'friends_weight': 1/3,
+            'groups_weight': 1/3,
+            'pages_weight': 1/3
+        }
 
-    OPTIONAL MATCH (me)-[:FRIEND*1..$k_hop]-(f:User)
+    k_hop = min(k_hop, 3)
+
+    query = f"""
+    MATCH (me:User {{id: $user_id}})
+    MATCH (g:Group)
+    WHERE NOT (me)-[:MEMBER]->(g)
+
+    OPTIONAL MATCH (me)-[:FRIEND*1..{k_hop}]-(f:User)
     WITH me, g, collect(DISTINCT f.id) AS my_khop_users
 
-    OPTIONAL MATCH (g)<-[:MEMBER_OF]-(gm:User)
+    OPTIONAL MATCH (g)<-[:MEMBER]-(gm:User)
     WITH g, my_khop_users, collect(DISTINCT gm.id) AS group_members
 
     RETURN DISTINCT g.id AS id, my_khop_users, group_members
     """
 
-    with driver.session() as session:
-        rows = session.run(query, user_id=user_id, k_hop=k_hop)
-        results = []
+    rows = graph.run(query, user_id=user_id).data()
+    results = []
 
-        for row in rows:
-            similarity = jaccard_similarity(set(row["my_khop_users"]), set(row["group_members"]))
+    for row in rows:
+        similarity = jaccard_similarity(set(row["my_khop_users"]), set(row["group_members"]))
+        score = similarity * weights['groups_weight']
 
-            if similarity > 0:
-                results.append({
-                    "id": row["id"],
-                    "score": similarity,
-                    "similarity": similarity
-                })
+        if score > 0:
+            results.append({
+                "id": row["id"],
+                "score": score,
+                "similarity": similarity
+            })
 
-        results.sort(key=lambda x: (-x["score"], x["id"]))
-        return results[:top_k]
+    results.sort(key=lambda x: (-x["score"], x["id"]))
+    return results[:top_k]
 
 
-def recommend_pages_khop(driver: Any, user_id: int, k_hop: int = 2, top_k: int = 10) -> List[Dict[str, Any]]:
+def recommend_pages_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
+                         weights: Dict[str, float] = None) -> List[Dict]:
     """
-    Recommend pages using k-hop friendship neighborhood and Jaccard similarity on:
-    - users reachable within k hops
-    - followers of the page
+    Recommend pages based on k-hop friendship neighborhood with Jaccard similarity.
+
+    :param user_id: The identifier of the user (string).
+    :param k_hop: Maximum hop distance in FRIEND graph (int, default: 2).
+    :param top_k: The maximum number of recommendations to return (int).
+    :param weights: Optional dict with 'friends_weight', 'groups_weight', 'pages_weight'.
+    :return: List of recommended pages with their score.
     """
     if top_k <= 0 or k_hop <= 0:
         return []
 
-    query = """
-    MATCH (me:User {id: $user_id})
+    if weights is None:
+        weights = {
+            'friends_weight': 1/3,
+            'groups_weight': 1/3,
+            'pages_weight': 1/3
+        }
+
+    k_hop = min(k_hop, 3)
+
+    query = f"""
+    MATCH (me:User {{id: $user_id}})
     MATCH (p:Page)
     WHERE NOT (me)-[:FOLLOWS]->(p)
 
-    OPTIONAL MATCH (me)-[:FRIEND*1..$k_hop]-(f:User)
+    OPTIONAL MATCH (me)-[:FRIEND*1..{k_hop}]-(f:User)
     WITH me, p, collect(DISTINCT f.id) AS my_khop_users
 
     OPTIONAL MATCH (p)<-[:FOLLOWS]-(pf:User)
@@ -140,19 +184,19 @@ def recommend_pages_khop(driver: Any, user_id: int, k_hop: int = 2, top_k: int =
     RETURN DISTINCT p.id AS id, my_khop_users, page_followers
     """
 
-    with driver.session() as session:
-        rows = session.run(query, user_id=user_id, k_hop=k_hop)
-        results = []
+    rows = graph.run(query, user_id=user_id).data()
+    results = []
 
-        for row in rows:
-            similarity = jaccard_similarity(set(row["my_khop_users"]), set(row["page_followers"]))
+    for row in rows:
+        similarity = jaccard_similarity(set(row["my_khop_users"]), set(row["page_followers"]))
+        score = similarity * weights['pages_weight']
 
-            if similarity > 0:
-                results.append({
-                    "id": row["id"],
-                    "score": similarity,
-                    "similarity": similarity
-                })
+        if score > 0:
+            results.append({
+                "id": row["id"],
+                "score": score,
+                "similarity": similarity
+            })
 
-        results.sort(key=lambda x: (-x["score"], x["id"]))
-        return results[:top_k]
+    results.sort(key=lambda x: (-x["score"], x["id"]))
+    return results[:top_k]
