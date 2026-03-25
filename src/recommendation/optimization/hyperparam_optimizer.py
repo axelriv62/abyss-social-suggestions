@@ -2,9 +2,9 @@
 Hyperparameter optimization for Jaccard similarity weights in recommendation algorithms.
 """
 
-from typing import Dict, Callable, List, Tuple
-
 from src.recommendation.prediction.simple import simple_eval
+
+from typing import Dict, Callable, List, Tuple
 import itertools
 
 
@@ -16,14 +16,14 @@ class JaccardWeightOptimizer:
     contributes to the final recommendation score.
     """
 
-    def __init__(self, weight_range: Tuple[float, float] = (0.0, 1.0),
-                 num_steps: int = 5):
+    def __init__(self, algorithm: str,  weight_range: Tuple[float, float] = (0.0, 1.0), num_steps: int = 5) -> None:
         """
         Initialize the optimizer.
-
+        :param algorithm: The recommendation algorithm to optimize for ('1hop', 'khop', etc.).
         :param weight_range: Tuple of (min, max) values for each weight (default: 0.0 to 1.0).
         :param num_steps: Number of discrete steps to test between min and max.
         """
+        self.algorithm = algorithm
         self.weight_range = weight_range
         self.num_steps = num_steps
         self.best_weights = None
@@ -33,9 +33,9 @@ class JaccardWeightOptimizer:
     def generate_weight_combinations(self) -> List[Dict[str, float]]:
         """
         Generate all possible weight combinations for testing.
-
         :return: List of weight dictionaries.
         """
+        # Create a grid of weights for friends, groups, and pages
         min_val, max_val = self.weight_range
         step = (max_val - min_val) / (self.num_steps - 1) if self.num_steps > 1 else 0
 
@@ -77,7 +77,8 @@ class JaccardWeightOptimizer:
             user_id=user_id,
             test_data=test_data,
             top_k=top_k,
-            weights=weights  # Pass weights to simple_eval
+            weights=weights,
+            algorithm=self.algorithm
         )
 
         # Compute average F1 score across all recommendation types
