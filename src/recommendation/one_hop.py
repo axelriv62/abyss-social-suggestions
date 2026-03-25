@@ -4,13 +4,14 @@ It uses Jaccard similarity on direct connections (friends, groups, pages).
 """
 
 from typing import List, Dict
-from src.recommendation.jaccard import jaccard_similarity
-from src.neo4j.init import graph
+from .jaccard import jaccard_similarity
+from py2neo import Graph
 
 
-def recommend_users_1hop(user_id: str, top_k: int = 10, weights: Dict[str, float] = None) -> List[Dict]:
+def recommend_users_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend users based on mutual friends, common groups, and common pages using Jaccard similarity.
+    :param graph: The Neo4j graph instance to query.
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight' for weighted scoring.
@@ -78,9 +79,10 @@ def recommend_users_1hop(user_id: str, top_k: int = 10, weights: Dict[str, float
     return results[:top_k]
 
 
-def recommend_groups_1hop(user_id: str, top_k: int = 10, weights: Dict[str, float] = None) -> List[Dict]:
+def recommend_groups_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend groups based on friend membership using Jaccard similarity.
+    :param graph: The Neo4j graph instance.
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight' for weighted scoring.
@@ -127,9 +129,10 @@ def recommend_groups_1hop(user_id: str, top_k: int = 10, weights: Dict[str, floa
     return results[:top_k]
 
 
-def recommend_pages_1hop(user_id: str, top_k: int = 10, weights: Dict[str, float] = None) -> List[Dict]:
+def recommend_pages_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend pages based on friends who follow them using Jaccard similarity.
+    :param graph: The Neo4j graph instance to run queries against.
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight' for weighted scoring.

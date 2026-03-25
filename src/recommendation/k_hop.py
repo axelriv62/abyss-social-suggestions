@@ -4,15 +4,14 @@ It uses Jaccard similarity on friends reachable within k hops with optional weig
 """
 
 from typing import List, Dict
-from src.recommendation.jaccard import jaccard_similarity
-from src.neo4j.init import graph
+from .jaccard import jaccard_similarity
+from py2neo import Graph
 
-
-def recommend_users_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
+def recommend_users_khop(graph: Graph, user_id: str, k_hop: int = 2, top_k: int = 10,
                          weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend users using k-hop neighborhood with Jaccard similarity on friends, groups, and pages.
-
+    :param graph: The Neo4j graph instance to run queries against.
     :param user_id: The identifier of the user (string).
     :param k_hop: Maximum hop distance in FRIEND graph (int, default: 2).
     :param top_k: The maximum number of recommendations to return (int).
@@ -92,11 +91,11 @@ def recommend_users_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
     return results[:top_k]
 
 
-def recommend_groups_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
+def recommend_groups_khop(graph: Graph, user_id: str, k_hop: int = 2, top_k: int = 10,
                           weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend groups based on k-hop friendship neighborhood with Jaccard similarity.
-
+    :param graph: The Neo4j graph instance to run queries against.
     :param user_id: The identifier of the user (string).
     :param k_hop: Maximum hop distance in FRIEND graph (int, default: 2).
     :param top_k: The maximum number of recommendations to return (int).
@@ -147,11 +146,11 @@ def recommend_groups_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
     return results[:top_k]
 
 
-def recommend_pages_khop(user_id: str, k_hop: int = 2, top_k: int = 10,
+def recommend_pages_khop(graph: Graph, user_id: str, k_hop: int = 2, top_k: int = 10,
                          weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend pages based on k-hop friendship neighborhood with Jaccard similarity.
-
+    :param graph: The Neo4j graph instance to run queries against.
     :param user_id: The identifier of the user (string).
     :param k_hop: Maximum hop distance in FRIEND graph (int, default: 2).
     :param top_k: The maximum number of recommendations to return (int).
