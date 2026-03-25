@@ -4,15 +4,14 @@ It uses weighted scoring based on common friends, shared connections with option
 """
 
 from typing import List, Dict
-from src.neo4j.init import graph
+from py2neo import Graph
 
-
-def recommend_users(user_id: str, top_k: int = 10,
+def recommend_users(graph: Graph, user_id: str, top_k: int = 10,
                     weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend new friends based on weighted scoring of common friends, groups, and pages.
     Excludes existing friends and users banned by the current user.
-
+    :param graph: The Neo4j graph instance to query.
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight'.
@@ -63,11 +62,11 @@ def recommend_users(user_id: str, top_k: int = 10,
                      pages_weight=weights['pages_weight']).data()
 
 
-def recommend_groups(user_id: str, top_k: int = 10,
+def recommend_groups(graph: Graph, user_id: str, top_k: int = 10,
                      weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend groups based on friends' membership.
-
+    :param graph: The Neo4j graph instance to query.
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with 'friends_weight', 'groups_weight', 'pages_weight'.
@@ -105,11 +104,11 @@ def recommend_groups(user_id: str, top_k: int = 10,
                      groups_weight=weights['groups_weight']).data()
 
 
-def recommend_pages(user_id: str, top_k: int = 10,
+def recommend_pages(graph: Graph, user_id: str, top_k: int = 10,
                     weights: Dict[str, float] = None) -> List[Dict]:
     """
     Recommend pages based on friends' follows.
-
+    :param graph: The Neo4j graph instance to query.
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with 'friends_weight', 'groups_weight', 'pages_weight'.

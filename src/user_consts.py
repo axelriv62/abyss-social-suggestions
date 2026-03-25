@@ -1,4 +1,5 @@
 import os
+from py2neo import Graph
 
 # Source directory of the project
 PROJECT_PATH = "../.."
@@ -15,6 +16,8 @@ NEO4J_URI = "bolt://localhost:7687"
 NEO4J_USER = "neo4j"
 NEO4J_PASSWORD = "neo4jadmin"
 
+# Initialize the Neo4j graph connection using py2neo.
+graph = Graph(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
 
 # Dataset sizes for random data generation.
 NB_USERS = 30
