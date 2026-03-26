@@ -1,0 +1,36 @@
+default:
+  tags:
+    - virtualisation
+
+variables:
+  REGISTRY: "https://gitlab.univ-artois.fr"
+  IMAGE_NAME: "$REGISTRY/$CI_PROJECT_PATH"
+  URL_WEBSITE: ""
+
+stages:
+  - build
+  - deploy
+
+build:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.18.0-debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"${REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor
+        --context "${CI_PROJECT_DIR}"
+        --dockerfile "${CI_PROJECT_DIR}/Containerfile"
+        --destination "${IMAGE_NAME}:latest"
+  only:
+    - main
+
+deploy:
+  stage: deploy
+  image: reg.chez-wam.info/nomad:prof-2.2
+  script:
+    - envsubst < nomad.job.hcl > job.nomad
+    - nomad job run job.nomad
+  only:
+    - main
