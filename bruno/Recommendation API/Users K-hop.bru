@@ -1,0 +1,16 @@
+meta {
+  name: Users K-hop
+  type: http
+  seq: 5
+}
+
+get {
+  url: http://localhost:8000/recommend/users/khop/{ID}?k_hop=2&top_k=10
+  body: none
+  auth: none
+}
+
+params:query {
+  k_hop: 2
+  top_k: 10
+}

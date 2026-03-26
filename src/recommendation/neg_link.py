@@ -1,21 +1,31 @@
 """
-This module handles recommendation scenarios for users, groups, and pages.
-It uses weighted scoring based on common friends, shared tags, and filters out negative links.
+This module handles negative link recommendation scenarios for users, groups, and pages.
+It uses weighted scoring based on common friends, shared connections with optional weight support.
 """
 
-from src.neo4j.init import graph
+from typing import List, Dict
+from py2neo import Graph
 
-
-def recommend_users(user_id: str, limit: int = 5) -> list:
+def recommend_users(graph: Graph, user_id: str, top_k: int = 10,
+                    weights: Dict[str, float] = None) -> List[Dict]:
     """
-    Recommend new friends based on common friends, groups, and pages.
+    Recommend new friends based on weighted scoring of common friends, groups, and pages.
     Excludes existing friends and users banned by the current user.
+    :param graph: The Neo4j graph instance to query.
     :param user_id: The identifier of the user (string).
-    :param limit: The maximum number of recommendations to return (int).
+    :param top_k: The maximum number of recommendations to return (int).
+    :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight'.
     :return: List of recommended users with their total score.
     """
+    if weights is None:
+        weights = {
+            'friends_weight': 1/3,
+            'groups_weight': 1/3,
+            'pages_weight': 1/3
+        }
+
     query = """
-    MATCH (me:User {id: $uid})
+    MATCH (me:User {id: $user_id})
     MATCH (others:User)
 
     // FILTERS: Not myself, not already a friend, and not banned by me
@@ -36,83 +46,101 @@ def recommend_users(user_id: str, limit: int = 5) -> list:
     // Filter to keep only those with at least one commonality
     WHERE shared_friends > 0 OR shared_groups > 0 OR shared_pages > 0
 
-    // WEIGHTED SCORE: Friends (3), Groups (2), Pages (1)
-    RETURN others.id AS user_id, 
+    // WEIGHTED SCORE
+    RETURN others.id AS id, 
            others.username AS username,
-           (shared_friends * 3 + shared_groups * 2 + shared_pages * 1) AS score
+           (shared_friends * $friends_weight + shared_groups * $groups_weight + shared_pages * $pages_weight) AS score
     ORDER BY score DESC
-    LIMIT $limit
+    LIMIT $top_k
     """
-    return graph.run(query, uid=user_id, limit=limit).data()
+
+    return graph.run(query,
+                     user_id=user_id,
+                     top_k=top_k,
+                     friends_weight=weights['friends_weight'],
+                     groups_weight=weights['groups_weight'],
+                     pages_weight=weights['pages_weight']).data()
 
 
-def recommend_groups(user_id: str, limit: int = 5) -> list:
+def recommend_groups(graph: Graph, user_id: str, top_k: int = 10,
+                     weights: Dict[str, float] = None) -> List[Dict]:
     """
-    Recommend groups based on friends' membership and common tags.
+    Recommend groups based on friends' membership.
+    :param graph: The Neo4j graph instance to query.
     :param user_id: The identifier of the user (string).
-    :param limit: The maximum number of recommendations to return (int).
+    :param top_k: The maximum number of recommendations to return (int).
+    :param weights: Optional dict with 'friends_weight', 'groups_weight', 'pages_weight'.
     :return: List of recommended groups with their score.
     """
+    if weights is None:
+        weights = {
+            'friends_weight': 1/3,
+            'groups_weight': 1/3,
+            'pages_weight': 1/3
+        }
+
     query = """
-    MATCH (me:User {id: $uid})
+    MATCH (me:User {id: $user_id})
     MATCH (target_g:Group)
     WHERE NOT (me)-[:MEMBER]->(target_g)
 
-    // 1. Friends already in the group
+    // Count friends already in the group
     OPTIONAL MATCH (me)-[:FRIEND]-(f:User)-[:MEMBER]->(target_g)
+    WITH target_g, count(DISTINCT f) AS friends_count
 
-    // 2. Common tags with groups the user is already in
-    OPTIONAL MATCH (me)-[:MEMBER]->(my_g:Group)
-    WITH target_g, f, my_g,
-         [t IN target_g.tags WHERE t IN my_g.tags] AS common_tags
+    WHERE friends_count > 0
 
-    WITH target_g, 
-         count(DISTINCT f) AS friends_count,
-         size(common_tags) AS tag_score
-
-    WHERE friends_count > 0 OR tag_score > 0
-
-    // WEIGHTED SCORE: Friends (5 per friend), Tag similarity (2 per common tag)
-    RETURN target_g.id AS group_id, 
+    // WEIGHTED SCORE: Use groups_weight to scale the friend count
+    RETURN target_g.id AS id, 
            target_g.name AS name,
-           (friends_count * 5 + tag_score * 2) AS score
+           (friends_count * $groups_weight) AS score
     ORDER BY score DESC
-    LIMIT $limit
+    LIMIT $top_k
     """
-    return graph.run(query, uid=user_id, limit=limit).data()
+
+    return graph.run(query,
+                     user_id=user_id,
+                     top_k=top_k,
+                     groups_weight=weights['groups_weight']).data()
 
 
-def recommend_pages(user_id: str, limit: int = 5) -> list:
+def recommend_pages(graph: Graph, user_id: str, top_k: int = 10,
+                    weights: Dict[str, float] = None) -> List[Dict]:
     """
-    Recommend pages based on friends' follows and common tags.
+    Recommend pages based on friends' follows.
+    :param graph: The Neo4j graph instance to query.
     :param user_id: The identifier of the user (string).
-    :param limit: The maximum number of recommendations to return (int).
+    :param top_k: The maximum number of recommendations to return (int).
+    :param weights: Optional dict with 'friends_weight', 'groups_weight', 'pages_weight'.
     :return: List of recommended pages with their score.
     """
+    if weights is None:
+        weights = {
+            'friends_weight': 1/3,
+            'groups_weight': 1/3,
+            'pages_weight': 1/3
+        }
+
     query = """
-    MATCH (me:User {id: $uid})
+    MATCH (me:User {id: $user_id})
     MATCH (target_p:Page)
     WHERE NOT (me)-[:FOLLOWS]->(target_p)
 
-    // 1. Friends following the page
+    // Count friends following the page
     OPTIONAL MATCH (me)-[:FRIEND]-(f:User)-[:FOLLOWS]->(target_p)
+    WITH target_p, count(DISTINCT f) AS friends_count
 
-    // 2. Common tags with pages the user already follows
-    OPTIONAL MATCH (me)-[:FOLLOWS]->(my_p:Page)
-    WITH target_p, f, my_p,
-         [t IN target_p.tags WHERE t IN my_p.tags] AS common_tags
+    WHERE friends_count > 0
 
-    WITH target_p, 
-         count(DISTINCT f) AS friends_count,
-         size(common_tags) AS tag_score
-
-    WHERE friends_count > 0 OR tag_score > 0
-
-    // WEIGHTED SCORE: Friends (5 per friend), Tag similarity (2 per common tag)
-    RETURN target_p.id AS page_id, 
+    // WEIGHTED SCORE: Use pages_weight to scale the friend count
+    RETURN target_p.id AS id, 
            target_p.name AS name,
-           (friends_count * 5 + tag_score * 2) AS score
+           (friends_count * $pages_weight) AS score
     ORDER BY score DESC
-    LIMIT $limit
+    LIMIT $top_k
     """
-    return graph.run(query, uid=user_id, limit=limit).data()
+
+    return graph.run(query,
+                     user_id=user_id,
+                     top_k=top_k,
+                     pages_weight=weights['pages_weight']).data()
