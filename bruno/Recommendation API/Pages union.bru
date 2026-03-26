@@ -1,0 +1,16 @@
+meta {
+  name: Pages union
+  type: http
+  seq: 13
+}
+
+get {
+  url: http://localhost:8000/recommend/pages/union/{ID}?k_hop=2&top_k=10
+  body: none
+  auth: none
+}
+
+params:query {
+  k_hop: 2
+  top_k: 10
+}
