@@ -1,0 +1,189 @@
+{
+  "groups": [
+    {
+      "id": 1,
+      "name": "Exploration Epaves",
+      "tags": ["plongee", "epave", "exploration", "profondeur"]
+    },
+    {
+      "id": 2,
+      "name": "Plongee Mediterranee",
+      "tags": ["plongee", "mediterranee", "faune", "photo"]
+    },
+    {
+      "id": 3,
+      "name": "Apnee Passion",
+      "tags": ["apnee", "respiration", "profondeur", "plongee"]
+    },
+    {
+      "id": 4,
+      "name": "Photo Sous-Marine",
+      "tags": ["photo", "plongee", "faune", "lumiere"]
+    }
+  ],
+  "pages": [
+    {
+      "id": 1,
+      "name": "Blue Abyss",
+      "tags": ["plongee", "materiel", "securite", "exploration"]
+    },
+    {
+      "id": 2,
+      "name": "Carnet de Bulles",
+      "tags": ["plongee", "voyage", "photo", "mediterranee"]
+    },
+    {
+      "id": 3,
+      "name": "Deep Dive Tech",
+      "tags": ["plongee", "epave", "technique", "profondeur"]
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "username": "romain",
+      "email": "romain@example.com",
+      "role": "ADMIN",
+      "groups": [1, 2],
+      "pages": [1],
+      "friends": [2, 3],
+      "usersBanned": []
+    },
+    {
+      "id": 2,
+      "username": "axel",
+      "email": "axel@example.com",
+      "role": "USER",
+      "groups": [2, 4],
+      "pages": [2],
+      "friends": [1, 4],
+      "usersBanned": []
+    },
+    {
+      "id": 3,
+      "username": "quentin",
+      "email": "quentin@example.com",
+      "role": "USER",
+      "groups": [1, 3],
+      "pages": [1, 3],
+      "friends": [1],
+      "usersBanned": []
+    },
+    {
+      "id": 4,
+      "username": "bylel",
+      "email": "bylel@example.com",
+      "role": "USER",
+      "groups": [3, 4],
+      "pages": [2],
+      "friends": [2],
+      "usersBanned": []
+    }
+  ],
+  "posts": [
+    {
+      "id": 1,
+      "author": 1,
+      "content": "Bienvenue sur Blue Abyss ! Conseils et equipement pour plonger en toute securite.",
+      "page": 1
+    },
+    {
+      "id": 2,
+      "author": 2,
+      "content": "Sortie plongee ce week-end en Mediterranee, qui est chaud ?",
+      "group": 2
+    },
+    {
+      "id": 3,
+      "author": 3,
+      "content": "Exploration d'une epave a 30m aujourd'hui, incroyable experience.",
+      "group": 1
+    },
+    {
+      "id": 4,
+      "author": 4,
+      "content": "Session apnee ce soir, objectif 2 minutes en statique.",
+      "group": 3
+    },
+    {
+      "id": 5,
+      "author": 2,
+      "content": "Test d'un nouveau caisson photo sous-marin, rendu incroyable.",
+      "group": 4
+    },
+    {
+      "id": 6,
+      "author": 3,
+      "content": "Article sur la plongee technique et la gestion de la profondeur.",
+      "page": 3
+    },
+    {
+      "id": 7,
+      "author": 4,
+      "content": "Photos de notre derniere plongee en Mediterranee dispo sur la page.",
+      "page": 2
+    },
+    {
+      "id": 8,
+      "author": 1,
+      "content": "Petit rappel : toujours verifier son materiel avant immersion.",
+      "page": 1
+    }
+  ],
+  "comments": [
+    {
+      "id": 1,
+      "postRef": 1,
+      "author": 2,
+      "content": "Top les conseils, surtout pour les debutants."
+    },
+    {
+      "id": 2,
+      "postRef": 2,
+      "author": 1,
+      "content": "Present ! J'amene mon nouveau masque."
+    },
+    {
+      "id": 3,
+      "postRef": 3,
+      "author": 2,
+      "content": "Tu avais combien de visi ?"
+    },
+    {
+      "id": 4,
+      "postRef": 3,
+      "author": 3,
+      "content": "Environ 15 metres, plutot propre."
+    },
+    {
+      "id": 5,
+      "postRef": 4,
+      "author": 1,
+      "content": "Bon courage ! Pense a bien t'echauffer."
+    },
+    {
+      "id": 6,
+      "postRef": 5,
+      "author": 4,
+      "content": "Tu utilises quelle camera ?"
+    },
+    {
+      "id": 7,
+      "postRef": 6,
+      "author": 1,
+      "content": "Super interessant, merci pour le partage."
+    },
+    {
+      "id": 8,
+      "postRef": 7,
+      "author": 2,
+      "content": "Les couleurs sont incroyables."
+    },
+    {
+      "id": 9,
+      "postRef": 8,
+      "author": 3,
+      "content": "Toujours verifier son detendeur aussi !"
+    }
+  ]
+}
