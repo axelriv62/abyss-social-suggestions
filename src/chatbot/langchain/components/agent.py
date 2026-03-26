@@ -1,11 +1,15 @@
 import json
-import re
+
+from langchain_classic.agents import AgentExecutor
+from langchain_classic.agents.format_scratchpad import format_to_tool_messages
+from langchain_classic.agents.output_parsers import ToolsAgentOutputParser
+
 import src.user_consts as consts
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.tools import tool
 from langgraph.prebuilt import create_react_agent
-import src.chatbot.tools.tool5_recommendation_api as api_tool
+import src.chatbot.tools.tool2_recommendations as recommendations_tool
 import src.chatbot.tools.tool1_posts_comments as posts_tool
 
 agent_chat_model = ChatOllama(
@@ -13,16 +17,6 @@ agent_chat_model = ChatOllama(
     base_url=consts.OLLAMA_BASE_URL,
     temperature=0
 )
-
-def extract_user_id(user_id_input):
-    """Extract integer from user_id strings like 'u2', 'user2', '2', etc."""
-    if isinstance(user_id_input, int):
-        return user_id_input
-    user_id_str = str(user_id_input).strip()
-    match = re.search(r'\d+', user_id_str)
-    if match:
-        return int(match.group())
-    raise ValueError(f"Could not extract user ID from: {user_id_input}")
 
 @tool
 def get_post_comments(post_id: int) -> str:
@@ -34,46 +28,106 @@ def get_post_comments(post_id: int) -> str:
 def recommend_posts_wrapper(user_id: str, top_k: int = 3) -> str:
     """Recommend posts to a user. Accepts user_id as 'u2', 'user 2', or '2'"""
     try:
-        user_id_int = extract_user_id(user_id)
-        result = posts_tool.recommend_posts(user_id=user_id_int, top_k=top_k)
+        result = posts_tool.recommend_posts(user_id=user_id, top_k=top_k)
         return json.dumps(result) if isinstance(result, dict) else str(result)
     except Exception as e:
         return json.dumps({"error": str(e)})
 
 @tool
-def recommend_via_api(query: str) -> str:
-    """Get recommendations for users, groups, or pages via API"""
-    result = api_tool.recommend_via_api(query)
-    return json.dumps(result) if isinstance(result, dict) else str(result)
+def get_recommandations(query: str) -> str:
+    """
+    Get recommendations for users, groups, or pages via natural language query.
+
+    Query examples:
+    - "Recommend users to bylel (top 10)"
+    - "Show groups for alice"
+    - "Get page recommendations for bob (top 5)"
+    """
+    try:
+        params = recommendations_tool.parse_recommendation_query(query)
+
+        if not params:
+            return json.dumps({"error": "Could not parse recommendation query"})
+
+        recommendation_type = params.get("recommendation_type", "users")
+        username = params.get("username")  # Get username from params
+        top_k = params.get("top_k", 10)
+
+        if not username:
+            return json.dumps({"error": "username is required in the query"})
+
+        result = recommendations_tool.get_recommandations(
+            recommendation_type=recommendation_type,
+            username=username,
+            top_k=top_k
+        )
+        return json.dumps(result)
+    except Exception as e:
+        return json.dumps({"error": f"Recommendation failed: {str(e)}"})
+
 
 agent_tools = [
-    get_post_comments,
-    recommend_posts_wrapper,
-    recommend_via_api,
+    # get_post_comments,
+    # recommend_posts_wrapper,
+    get_recommandations,
+    # get_resumed_post_comments,
 ]
 
-agent_prompt = ChatPromptTemplate.from_messages([
-    ("system", """Tu es un assistant utile pour résumer des commentaires et faire des recommandations.
+# System prompt for the agent
+agent_prompt = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            """Tu es un assistant utile pour résumer des commentaires et faire des recommandations.
 
-OUTILS DISPONIBLES :
-- get_post_comments(post_id: int) → Récupère les commentaires d'un post
-- recommend_posts_wrapper(user_id: str ou int, top_k: int) → Recommande des posts à un utilisateur
-- recommend_via_api(query: str) → Recommande via l'API
+            RÈGLES IMPORTANTES POUR LES RÉPONSES :
+            1. Présente EXACTEMENT les résultats que tu reçois des outils
+            2. Si les résultats sont vides, dis simplement "Aucune recommandation disponible" ou "Pas de résultats trouvés"
+            3. NE JAMAIS INVENTER, CRÉER OU HALLUCINER de données
+            4. NE PAS transformer les résultats vides en listes fictives
+            5. Pour les listes : présente les informations clés de manière lisible
+            6. Ne présente jamais JSON ou des structures techniques directement
 
-RÈGLES STRICTES :
-1. Pour "commentaires du post X" → get_post_comments(post_id=X)
-2. Pour "recommandations pour user X" ou "user uX" → recommend_posts_wrapper(user_id=X, top_k=3)
-3. Résume UNIQUEMENT les données retournées par l'outil
-4. Accepte user_id au format 'u2', 'user 2', '2', etc.
+            OUTILS DISPONIBLES :
+            1. get_post_comments(post_id: int) → Récupère les commentaires d'un post spécifique
+            2. recommend_posts_wrapper(user_id: str, top_k: int) → Recommande des posts à un utilisateur
+            3. get_recommandations(query: str) → Recommande des utilisateurs, des groupes ou des pages
 
-Utilise TOUJOURS les outils en premier, jamais sans les appeler.
-"""),
-    ("user", "{input}"),
-    MessagesPlaceholder(variable_name="agent_scratchpad"),
-])
+            RÈGLES D'UTILISATION :
+            - Pour "commentaires du post X" → Utilise get_post_comments
+            - Pour "recommandations de posts" → Utilise recommend_posts_wrapper
+            - Pour "recommandations d'utilisateurs/groupes/pages" → Utilise get_recommandations
+            - Utilise TOUJOURS les outils d'abord, jamais sans les appeler
+            - Sois précis et littéral dans ta réponse
+            """,
+        ),
+        ("user", "{input}"),
+        MessagesPlaceholder(variable_name="agent_scratchpad"),
+    ]
+)
 
-post_agent_executor = create_react_agent(
-    model=agent_chat_model,
+# Bind tools to the model
+agent_llm_with_tools = agent_chat_model.bind_tools(agent_tools)
+
+# Create the agent as a runnable chain
+agent = (
+    {
+        "input": lambda x: x["input"],
+        "agent_scratchpad": lambda x: format_to_tool_messages(
+            x["intermediate_steps"]
+        ),
+    }
+    | agent_prompt
+    | agent_llm_with_tools
+    | ToolsAgentOutputParser()
+)
+
+# Create the agent executor
+post_agent_executor = AgentExecutor(
+    agent=agent,
     tools=agent_tools,
-    prompt=agent_prompt,
+    return_intermediate_steps=True,
+    verbose=True,
+    handle_parsing_errors=True,
+    max_iterations=10,
 )
