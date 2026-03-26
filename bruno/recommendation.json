@@ -158,7 +158,7 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:8000/recommend/users/neg_link/{ID}?limit=10",
+          "raw": "http://localhost:8000/recommend/users/neg_link/{ID}?top_k=10",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8000",
@@ -178,7 +178,7 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:8000/recommend/groups/neg_link/{ID}?limit=10",
+          "raw": "http://localhost:8000/recommend/groups/neg_link/{ID}?top_k=10",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8000",
@@ -198,12 +198,84 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:8000/recommend/pages/neg_link/{ID}?limit=10",
+          "raw": "http://localhost:8000/recommend/pages/neg_link/{ID}?top_k=10",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8000",
           "path": ["recommend", "pages", "neg_link", "1"],
           "query": [
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Users union",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/users/union/{ID}?k_hop=2&top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "users", "union", "1"],
+          "query": [
+            {
+              "key": "k_hop",
+              "value": "2"
+            },
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Groups union",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/groups/union/{ID}?k_hop=2&top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "groups", "union", "1"],
+          "query": [
+            {
+              "key": "k_hop",
+              "value": "2"
+            },
+            {
+              "key": "top_k",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pages union",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/recommend/pages/union/{ID}?k_hop=2&top_k=10",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["recommend", "pages", "union", "1"],
+          "query": [
+            {
+              "key": "k_hop",
+              "value": "2"
+            },
             {
               "key": "top_k",
               "value": "10"
