@@ -103,17 +103,17 @@ package "MongoDB" {
 
 package "Neo4j" {
     class User {
-        **user_id**: string
+        **id**: string
         **username**: string
     }
 
     class Group {
-        **group_id**: string
+        **id**: string
         **name**: string
     }
 
     class Page {
-        **page_id**: string
+        **id**: string
         **name**: string
     }
 
