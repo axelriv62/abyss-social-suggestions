@@ -10,11 +10,19 @@ from src import user_consts as consts
 from faker import Faker
 from pymongo import MongoClient
 import random
+from datetime import datetime, timezone
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
 
 fake = Faker()
+
+
+def utc_now() -> datetime:
+    """
+    Return a timezone-aware UTC timestamp for MongoDB date fields.
+    """
+    return datetime.now(timezone.utc)
 
 
 def reset_db() -> None:
@@ -38,7 +46,8 @@ def generate_groups() -> list[dict]:
         groups.append({
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
-            "posts": []
+            "posts": [],
+            "created_at": utc_now()
         })
     result = db["Groups"].insert_many(groups)
 
@@ -59,7 +68,8 @@ def generate_pages() -> list[dict]:
         pages.append({
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
-            "posts": []
+            "posts": [],
+            "created_at": utc_now()
         })
     result = db["Pages"].insert_many(pages)
 
@@ -97,7 +107,8 @@ def generate_users(groups, pages) -> list[dict]:
             "groups": user_groups,
             "pages": user_pages,
             "role": "ADMIN" if random.random() < 0.2 else "USER",
-            "usersBanned": []
+            "usersBanned": [],
+            "created_at": utc_now()
         })
 
     result = db["Users"].insert_many(users)
@@ -138,7 +149,8 @@ def generate_posts(users, groups, pages) -> list[dict]:
 
         posts.append({
             "userId": user["_id"],
-            "content": fake.sentence()
+            "content": fake.sentence(),
+            "created_at": utc_now()
         })
 
     result = db["Posts"].insert_many(posts)
@@ -177,7 +189,8 @@ def generate_comments(posts) -> None:
 
         comments.append({
             "postId": post["_id"],
-            "content": fake.sentence()
+            "content": fake.sentence(),
+            "created_at": utc_now()
         })
 
     db["Comments"].insert_many(comments)

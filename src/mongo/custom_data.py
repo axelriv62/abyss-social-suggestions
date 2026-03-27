@@ -4,11 +4,19 @@ from pymongo import MongoClient
 import json
 from bson import ObjectId
 from pathlib import Path
+from datetime import datetime, timezone
 
 MANUAL_SEED_FILE = Path(__file__).parent / "custom_data.json"
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
+
+
+def utc_now() -> datetime:
+    """
+    Return a timezone-aware UTC timestamp for MongoDB date fields.
+    """
+    return datetime.now(timezone.utc)
 
 def load_manual_seed_file() -> dict:
     """
@@ -88,7 +96,8 @@ def insert_manual_data(seed_data: dict) -> dict:
         mongo_doc = {
             "name": group["name"],
             "tags": group.get("tags", []),
-            "posts": []
+            "posts": [],
+            "created_at": utc_now()
         }
         groups_to_insert.append((group["id"], mongo_doc))
 
@@ -107,7 +116,8 @@ def insert_manual_data(seed_data: dict) -> dict:
         mongo_doc = {
             "name": page["name"],
             "tags": page.get("tags", []),
-            "posts": []
+            "posts": [],
+            "created_at": utc_now()
         }
         pages_to_insert.append((page["id"], mongo_doc))
 
@@ -130,7 +140,8 @@ def insert_manual_data(seed_data: dict) -> dict:
             "groups": [],          # rempli après mapping
             "pages": [],           # rempli après mapping
             "role": user.get("role", "USER"),
-            "usersBanned": []      # rempli après mapping
+            "usersBanned": [],      # rempli après mapping
+            "created_at": utc_now()
         }
         users_to_insert.append((user["id"], user, mongo_doc))
 
@@ -180,7 +191,8 @@ def insert_manual_data(seed_data: dict) -> dict:
 
         mongo_doc = {
             "userId": author_id,
-            "content": post["content"]
+            "content": post["content"],
+            "created_at": utc_now()
         }
         posts_to_insert.append((post["id"], post, mongo_doc))
 
@@ -220,7 +232,8 @@ def insert_manual_data(seed_data: dict) -> dict:
 
         mongo_doc = {
             "postId": post_mongo_id,
-            "content": comment["content"]
+            "content": comment["content"],
+            "created_at": utc_now()
         }
 
         # Si ton modèle Comment possède aussi author/userId, décommente ceci :
