@@ -5,6 +5,7 @@ This script sets up the MongoDB schema for the social-style application, includi
 It defines JSON schema validators for each collection to enforce data integrity and creates indexes on key fields for efficient querying.
 """
 
+from datetime import datetime, timezone
 from src import user_consts as consts
 from src.mongo import data
 
@@ -17,7 +18,7 @@ db = client[consts.MONGO_DB]
 users_validator = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["username", "email"],
+        "required": ["username", "email", "created_at"],
         "properties": {
             "username": {"bsonType": "string"},
             "email": {"bsonType": "string"},
@@ -41,7 +42,8 @@ users_validator = {
             "usersBanned": {
                 "bsonType": "array",
                 "items": {"bsonType": "objectId"}
-            }
+            },
+            "created_at": {"bsonType": "date"}
         }
     }
 }
@@ -50,7 +52,7 @@ users_validator = {
 posts_validator = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["userId", "content"],
+        "required": ["userId", "content", "created_at"],
         "properties": {
             "userId": {"bsonType": "objectId"},
             "content": {"bsonType": "string"},
@@ -61,7 +63,8 @@ posts_validator = {
             "dislikes": {
                 "bsonType": "array",
                 "items": {"bsonType": "objectId"}
-            }
+            },
+            "created_at": {"bsonType": "date"}
         }
     }
 }
@@ -70,10 +73,11 @@ posts_validator = {
 comments_validator = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["postId", "content"],
+        "required": ["postId", "content", "created_at"],
         "properties": {
             "postId": {"bsonType": "objectId"},
-            "content": {"bsonType": "string"}
+            "content": {"bsonType": "string"},
+            "created_at": {"bsonType": "date"}
         }
     }
 }
@@ -82,7 +86,7 @@ comments_validator = {
 groups_validator = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["name", "tags", "posts"],
+        "required": ["name", "tags", "posts", "created_at"],
         "properties": {
             "name": {"bsonType": "string"},
             "tags": {
@@ -92,7 +96,8 @@ groups_validator = {
             "posts": {
                 "bsonType": "array",
                 "items": {"bsonType": "objectId"}
-            }
+            },
+            "created_at": {"bsonType": "date"}
         }
     }
 }
@@ -101,7 +106,7 @@ groups_validator = {
 pages_validator = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["name", "tags", "posts"],
+        "required": ["name", "tags", "posts", "created_at"],
         "properties": {
             "name": {"bsonType": "string"},
             "tags": {
@@ -111,7 +116,8 @@ pages_validator = {
             "posts": {
                 "bsonType": "array",
                 "items": {"bsonType": "objectId"}
-            }
+            },
+            "created_at": {"bsonType": "date"}
         }
     }
 }
@@ -120,6 +126,7 @@ pages_validator = {
 def create_collection_if_not_exists(collection_name: str, validator: dict) -> None:
     """
     Create a collection with schema validation only if it does not exist yet.
+    If the collection already exists, refresh its validator to keep schema in sync.
     :param collection_name: The name of the collection to create (string).
     :param validator: The JSON schema validator to apply to the collection (dict).
     """
@@ -127,7 +134,24 @@ def create_collection_if_not_exists(collection_name: str, validator: dict) -> No
         db.create_collection(collection_name, validator=validator)
         print(f"Collection '{collection_name}' created.")
     else:
-        print(f"Collection '{collection_name}' already exists.")
+        db.command({
+            "collMod": collection_name,
+            "validator": validator,
+            "validationLevel": "strict"
+        })
+        print(f"Collection '{collection_name}' already exists. Validator updated.")
+
+
+def backfill_created_at() -> None:
+    """
+    Ensure existing documents have `created_at` before strict validation is enforced.
+    """
+    now = datetime.now(timezone.utc)
+    for collection_name in ["Users", "Posts", "Comments", "Groups", "Pages"]:
+        db[collection_name].update_many(
+            {"created_at": {"$exists": False}},
+            {"$set": {"created_at": now}}
+        )
 
 
 def create_indexes() -> None:
@@ -167,6 +191,8 @@ def setup_mongodb_schema(seed_random_data_enabled: bool = False) -> None:
     create_collection_if_not_exists("Comments", comments_validator)
     create_collection_if_not_exists("Groups", groups_validator)
     create_collection_if_not_exists("Pages", pages_validator)
+
+    backfill_created_at()
 
     create_indexes()
     print(f"MongoDB schema setup completed for database '{consts.MONGO_DB}'.")
