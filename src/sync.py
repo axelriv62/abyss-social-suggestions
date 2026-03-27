@@ -113,43 +113,21 @@ def sync_users(change) -> None:
 
         # Handle groups array changes
         if "groups" in updated:
-            old_doc = db["Users"].find_one({"_id": ObjectId(doc_id) if isinstance(doc_id, str) else doc_id})
-            old_groups = _convert_list_to_strings(old_doc.get("groups", []) if old_doc else [])
-            new_groups = _convert_list_to_strings(updated.get("groups", []))
-
-            # Groups joined
-            for group_id in new_groups - old_groups:
+            all_groups = _convert_list_to_strings(doc.get("groups", []))
+            for group_id in all_groups:
                 try:
                     add_group_member_link(doc_id, group_id)
                 except Exception as e:
-                    print(f"[Group Join] Error adding {doc_id} to group {group_id}: {e}")
-
-            # Groups left
-            for group_id in old_groups - new_groups:
-                try:
-                    remove_group_member_link(doc_id, group_id)
-                except Exception as e:
-                    print(f"[Group Leave] Error removing {doc_id} from group {group_id}: {e}")
+                    print(f"[Group Add] Error linking user {doc_id} to group {group_id}: {e}")
 
         # Handle pages array changes
         if "pages" in updated:
-            old_doc = db["Users"].find_one({"_id": ObjectId(doc_id) if isinstance(doc_id, str) else doc_id})
-            old_pages = _convert_list_to_strings(old_doc.get("pages", []) if old_doc else [])
-            new_pages = _convert_list_to_strings(updated.get("pages", []))
-
-            # Pages followed
-            for page_id in new_pages - old_pages:
+            all_pages = _convert_list_to_strings(doc.get("pages", []))
+            for page_id in all_pages:
                 try:
                     add_page_follower_link(doc_id, page_id)
                 except Exception as e:
-                    print(f"[Page Follow] Error following page {page_id} by {doc_id}: {e}")
-
-            # Pages unfollowed
-            for page_id in old_pages - new_pages:
-                try:
-                    remove_page_follower_link(doc_id, page_id)
-                except Exception as e:
-                    print(f"[Page Unfollow] Error unfollowing page {page_id} by {doc_id}: {e}")
+                    print(f"[Page Add] Error linking user {doc_id} to page {page_id}: {e}")
 
     elif op == "delete":
         delete_user(doc_id)

@@ -4,7 +4,7 @@ It uses Jaccard similarity on direct connections (friends, groups, pages).
 """
 
 from typing import List, Dict
-from .jaccard import jaccard_similarity
+from src.recommendation.jaccard import jaccard_similarity
 from py2neo import Graph
 
 
@@ -177,3 +177,12 @@ def recommend_pages_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: 
 
     results.sort(key=lambda x: (-x["score"], x["id"]))
     return results[:top_k]
+
+
+# example usage for groups
+graph = Graph("bolt://localhost:7687", auth=("neo4j", "password"))
+user_id = "69c4444bfa57d91b0064a1c1"
+recommended_groups = recommend_groups_1hop(graph, user_id, top_k=5)
+print("Recommended Groups:")
+for rec in recommended_groups:
+    print(f"Group ID: {rec['id']}, Score: {rec['score']:.4f}, Similarity: {rec['similarity']:.4f}")

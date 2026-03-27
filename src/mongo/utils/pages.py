@@ -4,14 +4,16 @@ This includes functions to create, retrieve, update, and delete pages, as well a
 """
 
 from src.mongo.init import db
+from datetime import datetime
 
 from bson import ObjectId
+from src.mongo.utils.time_utils import resolve_created_at
 
 # Get the Pages collection from the MongoDB database
 collection = db["Pages"]
 
 
-def create_page(name: str, tags = None, posts = None) -> str:
+def create_page(name: str, tags = None, posts = None, created_at: datetime | str | None = None) -> str:
     """
     Create a new page in the database.
     :param name: The name of the page (string).
@@ -22,7 +24,8 @@ def create_page(name: str, tags = None, posts = None) -> str:
     page = {
         "name": name,
         "tags": tags or [],
-        "posts": posts or []
+        "posts": posts or [],
+        "created_at": resolve_created_at(created_at)
     }
     result = collection.insert_one(page)
     return result.inserted_id

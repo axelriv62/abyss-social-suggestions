@@ -8,6 +8,8 @@ This module contains unit tests for all group-related operations including:
 - Deleting groups
 """
 
+from datetime import datetime, timezone
+
 from src.mongo.init import setup_mongodb_schema, db
 from src.mongo.utils.groups import (
     create_group, get_group_by_id, get_all_groups, update_group,
@@ -17,55 +19,51 @@ from src.mongo.utils.groups import (
 
 def reset_test_groups() -> None:
     """
-    Clean up test data by removing all test groups.
-    Uses regex pattern "^test_" to identify and delete test records only.
+    Clean up test groups created by this module.
     """
-    db["Groups"].delete_many({"_id": {"$regex": "^test_"}})
+    db["Groups"].delete_many({"name": {"$regex": "^test_"}})
 
 
 def test_groups() -> None:
     """
-    Test all group operations:
-    1. Create a group with tags
-    2. Retrieve a group by ID
-    3. Get all groups from the database
-    4. Add and remove posts from a group
-    5. Update group information
-    6. Delete a group and verify deletion
+    Test all group operations with ObjectId-based identifiers.
     """
     print("=== TEST GROUPS ===")
     reset_test_groups()
 
-    # Create a test group with tags
-    create_group("test_g1", "Groupe 1", ["tech", "ai"])
+    custom_created_at = datetime(2021, 6, 15, 8, 30, tzinfo=timezone.utc)
 
-    # Test: Retrieve group by ID and verify name
-    group = get_group_by_id("test_g1")
+    # Create a test group with tags.
+    group_id = create_group("test_group_1", ["tech", "ai"], created_at=custom_created_at)
+
+    # Test: Retrieve group by ID and verify fields.
+    group = get_group_by_id(group_id)
     assert group is not None
-    assert group["name"] == "Groupe 1"
+    assert group["name"] == "test_group_1"
+    assert group["created_at"] == custom_created_at
 
-    # Test: Get all groups and verify it returns a list
+    # Test: Get all groups and verify it returns a list.
     groups = get_all_groups()
     assert isinstance(groups, list)
 
-    # Test: Add a post to the group and verify
-    add_post("test_g1", "test_post1")
-    group = get_group_by_id("test_g1")
-    assert "test_post1" in group["posts"]
+    # Test: Add a post to the group and verify.
+    add_post(group_id, "test_post_ref")
+    group = get_group_by_id(group_id)
+    assert "test_post_ref" in group["posts"]
 
-    # Test: Remove a post from the group and verify removal
-    remove_post("test_g1", "test_post1")
-    group = get_group_by_id("test_g1")
-    assert "test_post1" not in group["posts"]
+    # Test: Remove a post from the group and verify removal.
+    remove_post(group_id, "test_post_ref")
+    group = get_group_by_id(group_id)
+    assert "test_post_ref" not in group["posts"]
 
-    # Test: Update group information and verify update
-    update_group("test_g1", {"name": "Groupe 1 modifié"})
-    group = get_group_by_id("test_g1")
-    assert group["name"] == "Groupe 1 modifié"
+    # Test: Update group information and verify update.
+    update_group(group_id, {"name": "test_group_1_updated"})
+    group = get_group_by_id(group_id)
+    assert group["name"] == "test_group_1_updated"
 
-    # Test: Delete group and verify deletion
-    delete_group("test_g1")
-    assert get_group_by_id("test_g1") is None
+    # Test: Delete group and verify deletion.
+    delete_group(group_id)
+    assert get_group_by_id(group_id) is None
 
     print("✅ test_groups OK")
 

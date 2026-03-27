@@ -8,6 +8,8 @@ This module contains unit tests for all post-related operations including:
 - Deleting posts
 """
 
+from datetime import datetime, timezone
+
 from src.mongo.init import setup_mongodb_schema, db
 from src.mongo.utils.posts import (
     create_post, get_post_by_id, get_all_posts, get_posts_by_user,
@@ -18,58 +20,58 @@ from src.mongo.utils.users import create_user, delete_user
 
 def reset_test_posts() -> None:
     """
-    Clean up test data by removing all test posts and users.
-    Uses regex pattern "^test_" to identify and delete test records only.
+    Clean up test posts and users created by this module.
     """
-    db["Posts"].delete_many({"_id": {"$regex": "^test_"}})
-    db["Users"].delete_many({"_id": {"$regex": "^test_"}})
+    db["Posts"].delete_many({"content": {"$regex": r"^\[test\]"}})
+    db["Users"].delete_many({"username": {"$regex": "^test_"}})
 
 
 def test_posts() -> None:
     """
-    Test all post operations:
-    1. Create multiple posts for a user
-    2. Retrieve a post by ID
-    3. Get all posts from the database
-    4. Get all posts by a specific user
-    5. Update a post's content
-    6. Delete posts and verify deletion
+    Test all post operations with ObjectId-based identifiers.
     """
     print("=== TEST POSTS ===")
     reset_test_posts()
 
-    # Create a test user
-    create_user("test_u1", "alice", "alice@test.com")
+    custom_created_at = datetime(2019, 12, 31, 23, 59, tzinfo=timezone.utc)
 
-    # Create test posts
-    create_post("test_post1", "test_u1", "Premier post")
-    create_post("test_post2", "test_u1", "Deuxième post")
+    # Create a test user.
+    user_id = create_user("test_u_posts", "posts@test.com")
 
-    # Test: Retrieve a post by ID and verify its author
-    post = get_post_by_id("test_post1")
+    # Create test posts.
+    post_id_1 = create_post(user_id, "[test] Premier post", created_at=custom_created_at)
+    post_id_2 = create_post(user_id, "[test] Deuxieme post")
+
+    # Test: Retrieve a post by ID and verify fields.
+    post = get_post_by_id(post_id_1)
     assert post is not None
-    assert post["userId"] == "test_u1"
+    assert post["userId"] == user_id
+    assert post["created_at"] == custom_created_at
 
-    # Test: Get all posts and verify it returns a list
+    post2 = get_post_by_id(post_id_2)
+    assert post2 is not None
+    assert "created_at" in post2
+
+    # Test: Get all posts and verify it returns a list.
     posts = get_all_posts()
     assert isinstance(posts, list)
 
-    # Test: Get all posts by a specific user
-    user_posts = get_posts_by_user("test_u1")
+    # Test: Get all posts by a specific user.
+    user_posts = get_posts_by_user(user_id)
     assert len(user_posts) >= 2
 
-    # Test: Update a post and verify the update
-    update_post("test_post1", {"content": "Post modifié"})
-    post = get_post_by_id("test_post1")
-    assert post["content"] == "Post modifié"
+    # Test: Update a post and verify the update.
+    update_post(post_id_1, {"content": "[test] Post modifie"})
+    post = get_post_by_id(post_id_1)
+    assert post["content"] == "[test] Post modifie"
 
-    # Test: Delete posts and verify deletion
-    delete_post("test_post1")
-    delete_post("test_post2")
-    delete_user("test_u1")
+    # Test: Delete posts and verify deletion.
+    delete_post(post_id_1)
+    delete_post(post_id_2)
+    delete_user(user_id)
 
-    assert get_post_by_id("test_post1") is None
-    assert get_post_by_id("test_post2") is None
+    assert get_post_by_id(post_id_1) is None
+    assert get_post_by_id(post_id_2) is None
 
     print("✅ test_posts OK")
 
