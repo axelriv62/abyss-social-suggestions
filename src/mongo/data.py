@@ -126,9 +126,18 @@ def generate_users(groups, pages) -> list[dict]:
             k=random.randint(2, 5)
         )
 
+        banned = random.sample(
+            [u["_id"] for u in users if u["_id"] != user["_id"] and u["_id"] not in friends],
+            k=random.randint(0, 2)
+        )
+
         db["Users"].update_one(
             {"_id": user["_id"]},
             {"$set": {"friends": friends}}
+        )
+        db["Users"].update_one(
+            {"_id": user["_id"]},
+            {"$set": {"usersBanned": banned}}
         )
 
     return users

@@ -47,6 +47,15 @@ def get_user_by_id(user_id: str) -> dict:
     return collection.find_one({"_id": ObjectId(user_id) if isinstance(user_id, str) else user_id})
 
 
+def get_user_by_username(username: str) -> dict:
+    """
+    Retrieve a user from the database by their username.
+    :param username: The username of the user to retrieve (string).
+    :return: The user document if found, otherwise None (dict).
+    """
+    return collection.find_one({"username": username})
+
+
 def get_all_users() -> list:
     """
     Retrieve all users from the database and return as a list.
