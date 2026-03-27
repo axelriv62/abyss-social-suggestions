@@ -2,6 +2,8 @@ from src.recommendation.one_hop import recommend_users_1hop, recommend_groups_1h
 from src.recommendation.k_hop import recommend_users_khop, recommend_groups_khop, recommend_pages_khop
 from src.recommendation.neg_link import recommend_users, recommend_groups, recommend_pages
 
+from src.user_consts import graph
+
 from typing import Dict
 
 
@@ -27,20 +29,19 @@ def simple_eval(user_id: str, test_data: Dict, top_k: int = 10,
         }
 
     if algorithm == "1hop":
-        recommended_users = recommend_users_1hop(user_id, top_k, weights)
-        recommended_groups = recommend_groups_1hop(user_id, top_k, weights)
-        recommended_pages = recommend_pages_1hop(user_id, top_k, weights)
-
+        recommended_users = recommend_users_1hop(graph, user_id, top_k, weights)
+        recommended_groups = recommend_groups_1hop(graph, user_id, top_k, weights)
+        recommended_pages = recommend_pages_1hop(graph, user_id, top_k, weights)
 
     elif algorithm == "khop":
-        recommended_users = recommend_users_khop(user_id, k_hop=k_hop_distance, top_k=top_k)
-        recommended_groups = recommend_groups_khop(user_id, k_hop=k_hop_distance, top_k=top_k)
-        recommended_pages = recommend_pages_khop(user_id, k_hop=k_hop_distance, top_k=top_k)
+        recommended_users = recommend_users_khop(graph, user_id, k_hop_distance, top_k)
+        recommended_groups = recommend_groups_khop(graph, user_id, k_hop_distance, top_k)
+        recommended_pages = recommend_pages_khop(graph, user_id, k_hop_distance, top_k)
 
-    elif algorithm == "neglink":
-        recommended_users = recommend_users(str(user_id))
-        recommended_groups = recommend_groups(str(user_id))
-        recommended_pages = recommend_pages(str(user_id))
+    elif algorithm == "neg-link":
+        recommended_users = recommend_users(graph, str(user_id))
+        recommended_groups = recommend_groups(graph, str(user_id))
+        recommended_pages = recommend_pages(graph, str(user_id))
 
     else:
         raise ValueError(f"Unknown algorithm: {algorithm}")
