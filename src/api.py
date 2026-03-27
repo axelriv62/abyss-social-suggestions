@@ -1,3 +1,5 @@
+import os
+import sys
 """FastAPI endpoints for graph-based recommendation features.
 
 This module exposes user, group, and page recommendations using three
@@ -5,6 +7,8 @@ strategies: one-hop traversal, k-hop traversal, and negative-link scoring.
 """
 
 from fastapi import FastAPI, Query
+from neo4j import GraphDatabase
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import user_consts as consts
 from recommendation.one_hop import (
     recommend_users_1hop,
