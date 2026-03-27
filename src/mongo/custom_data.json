@@ -183,7 +183,7 @@
       "id": 8,
       "username": "thomas",
       "email": "thomas@example.com",
-      "role": "MODERATOR",
+      "role": "ADMIN",
       "groups": [10, 11, 8],
       "pages": [8, 6],
       "friends": [1, 6, 12],

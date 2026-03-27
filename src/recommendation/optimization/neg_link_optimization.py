@@ -4,14 +4,10 @@ Uses the JaccardWeightOptimizer to find optimal weights.
 """
 
 from typing import Dict
-from py2neo import Graph
 
 import src.user_consts as consts
-from src.recommendation.optimization.hyperparam_optimizer import JaccardWeightOptimizer
-from src.recommendation.optimization.one_hop_optimization import run_diagnostics, get_test_users_from_db
-
-# Neo4j connection
-graph = Graph(consts.NEO4J_URI, auth=(consts.NEO4J_USER, consts.NEO4J_PASSWORD))
+from hyperparam_optimizer import JaccardWeightOptimizer, replace_weights_config_if_needed
+from one_hop_optimization import run_diagnostics, get_test_users_from_db
 
 
 def get_test_data_neglink(user_id: str) -> Dict:
@@ -50,7 +46,7 @@ def get_test_data_neglink(user_id: str) -> Dict:
     """
 
     try:
-        result = graph.run(query, user_id=user_id).data()
+        result = consts.graph.run(query, user_id=user_id).data()
         if not result or not result[0]:
             return {"users": [], "groups": [], "pages": []}
 
@@ -103,5 +99,12 @@ if __name__ == "__main__":
               f"Friends: {w['friends_weight']:.3f}, "
               f"Groups: {w['groups_weight']:.3f}, "
               f"Pages: {w['pages_weight']:.3f}")
+
+    # Update best weights in config if needed
+    replace_weights_config_if_needed(
+        algorithm="neg_link",
+        weights=results['best_weights'],
+        score=results['best_score']
+    )
 
     print("\n✓ Negative Link Optimization complete!")

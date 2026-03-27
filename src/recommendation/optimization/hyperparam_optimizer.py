@@ -2,10 +2,10 @@
 Hyperparameter optimization for Jaccard similarity weights in recommendation algorithms.
 """
 
-from src.recommendation.prediction.simple import simple_eval
-
 from typing import Dict, Callable, List, Tuple
 import itertools
+import json
+import os
 
 
 class JaccardWeightOptimizer:
@@ -73,6 +73,7 @@ class JaccardWeightOptimizer:
             return 0.0
 
         # Evaluate using weighted recommendations
+        from recommendation.prediction.simple import simple_eval
         result = simple_eval(
             user_id=user_id,
             test_data=test_data,
@@ -141,3 +142,72 @@ class JaccardWeightOptimizer:
             'groups_weight': 1 / 3,
             'pages_weight': 1 / 3
         }
+
+
+def replace_weights_config_if_needed(algorithm: str, weights: Dict[str, float], score: float) -> None:
+    """
+    Replace the weights configuration in the database for a given algorithm.
+    :param algorithm: The recommendation algorithm to update ('1hop', 'khop', etc.).
+    :param weights: Dictionary with 'friends_weight', 'groups_weight', 'pages_weight'.
+    :param score: The score associated with these weights (for logging).
+    """
+    # Load existing best weights from file
+    best_weights_path = "best_weights.json"
+    if os.path.exists(best_weights_path):
+        with open(best_weights_path, "r") as f:
+            best_weights_data = json.load(f)
+    else:
+        best_weights_data = {}
+
+    # Check if the new score is better than the current best for this algorithm
+    if algorithm in best_weights_data:
+        current_score = best_weights_data[algorithm].get("score", 0)
+    else:
+        current_score = 0
+
+    if score > current_score:
+        # Update the best weights for this algorithm
+        best_weights_data[algorithm] = {
+            "score": score,
+            "weights": weights
+        }
+
+        # Write the updated best weights back to the file
+        with open(best_weights_path, "w") as fw:
+            json.dump(best_weights_data, fw, indent=2)
+        print(f"\n✓ Updated {algorithm} weights in best_weights.json!")
+    else:
+        print(f"\n✓ Current best score for {algorithm} is not better than existing best.")
+
+
+def load_best_weights(algorithm_name: str) -> Dict[str, float]:
+    """
+    Load optimal weights from best_weights.json file.
+    Falls back to equal weights (1/3 each) if file doesn't exist or key is missing.
+
+    :param algorithm_name: The algorithm name (e.g., 'k_hop')
+    :return: Dictionary with 'friends_weight', 'groups_weight', 'pages_weight'
+    """
+    default_weights = {
+        'friends_weight': 1 / 3,
+        'groups_weight': 1 / 3,
+        'pages_weight': 1 / 3
+    }
+
+    try:
+        json_path = os.path.join(os.path.dirname(__file__), 'best_weights.json')
+
+        if not os.path.exists(json_path):
+            return default_weights
+
+        with open(json_path, 'r') as f:
+            best_weights_data = json.load(f)
+
+        if algorithm_name in best_weights_data:
+            return best_weights_data[algorithm_name].get('weights', default_weights)
+        else:
+            return default_weights
+
+    except Exception as e:
+        print(f"Error loading best weights for {algorithm_name}: {e}")
+        return default_weights

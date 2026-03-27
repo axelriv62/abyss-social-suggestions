@@ -1,5 +1,3 @@
-import os
-import sys
 """FastAPI endpoints for graph-based recommendation features.
 
 This module exposes user, group, and page recommendations using three
@@ -7,26 +5,24 @@ strategies: one-hop traversal, k-hop traversal, and negative-link scoring.
 """
 
 from fastapi import FastAPI, Query
-from neo4j import GraphDatabase
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import user_consts as consts
-from recommendation.one_hop import (
+import src.user_consts as consts
+from src.recommendation.one_hop import (
     recommend_users_1hop,
     recommend_groups_1hop,
     recommend_pages_1hop,
 )
-from recommendation.k_hop import (
+from src.recommendation.k_hop import (
     recommend_users_khop,
     recommend_groups_khop,
     recommend_pages_khop,
 )
 
-from recommendation.neg_link import (
+from src.recommendation.neg_link import (
     recommend_users,
     recommend_groups,
     recommend_pages,
 )
-from recommendation.union import (
+from src.recommendation.union import (
     recommend_users_union,
     recommend_groups_union,
     recommend_pages_union,
@@ -126,7 +122,7 @@ def api_recommend_pages_neg_link(
     """Return top page recommendations using the negative-link algorithm."""
     return recommend_pages(consts.graph, user_id=user_id, top_k=top_k)
 
-@app.get("/recommend/users/union/{user_id}")
+@app.get("/recommend/users/{user_id}")
 def api_recommend_users_union(
     user_id: str,
     k_hop: int = Query(2, ge=1),
@@ -135,7 +131,7 @@ def api_recommend_users_union(
     """Return top user recommendations by combining all strategies."""
     return recommend_users_union(consts.graph, user_id=user_id, k_hop=k_hop, top_k=top_k)
 
-@app.get("/recommend/groups/union/{user_id}")
+@app.get("/recommend/groups/{user_id}")
 def api_recommend_groups_union(
     user_id: str,
     k_hop: int = Query(2, ge=1),
@@ -144,7 +140,7 @@ def api_recommend_groups_union(
     """Return top group recommendations by combining all strategies."""
     return recommend_groups_union(consts.graph, user_id=user_id, k_hop=k_hop, top_k=top_k)
 
-@app.get("/recommend/pages/union/{user_id}")
+@app.get("/recommend/pages/{user_id}")
 def api_recommend_pages_union(
     user_id: str,
     k_hop: int = Query(2, ge=1),

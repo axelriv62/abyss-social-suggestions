@@ -51,11 +51,11 @@ def get_user_by_id(user_id: str) -> dict:
 
 def get_user_by_username(username: str) -> dict:
     """
-    Retrieve a user from the database by their username.
+    Retrieve a user from the database by their username (case-insensitive).
     :param username: The username of the user to retrieve (string).
     :return: The user document if found, otherwise None (dict).
     """
-    return collection.find_one({"username": username})
+    return collection.find_one({"username": {"$regex": f"^{username}$", "$options": "i"}})
 
 
 def get_all_users() -> list:
