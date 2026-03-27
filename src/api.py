@@ -26,6 +26,11 @@ from recommendation.neg_link import (
     recommend_groups,
     recommend_pages,
 )
+from recommendation.union import (
+    recommend_users_union,
+    recommend_groups_union,
+    recommend_pages_union,
+)
 
 app = FastAPI(title="Recommendation API")
 
@@ -120,3 +125,30 @@ def api_recommend_pages_neg_link(
 ):
     """Return top page recommendations using the negative-link algorithm."""
     return recommend_pages(consts.graph, user_id=user_id, top_k=top_k)
+
+@app.get("/recommend/users/union/{user_id}")
+def api_recommend_users_union(
+    user_id: str,
+    k_hop: int = Query(2, ge=1),
+    top_k: int = Query(10, ge=1),
+):
+    """Return top user recommendations by combining all strategies."""
+    return recommend_users_union(consts.graph, user_id=user_id, k_hop=k_hop, top_k=top_k)
+
+@app.get("/recommend/groups/union/{user_id}")
+def api_recommend_groups_union(
+    user_id: str,
+    k_hop: int = Query(2, ge=1),
+    top_k: int = Query(10, ge=1),
+):
+    """Return top group recommendations by combining all strategies."""
+    return recommend_groups_union(consts.graph, user_id=user_id, k_hop=k_hop, top_k=top_k)
+
+@app.get("/recommend/pages/union/{user_id}")
+def api_recommend_pages_union(
+    user_id: str,
+    k_hop: int = Query(2, ge=1),
+    top_k: int = Query(10, ge=1),
+):
+    """Return top page recommendations by combining all strategies."""
+    return recommend_pages_union(consts.graph, user_id=user_id, k_hop=k_hop, top_k=top_k)
