@@ -6,6 +6,9 @@ It uses weighted scoring based on common friends, shared connections with option
 from typing import List, Dict
 from py2neo import Graph
 
+from .optimization.hyperparam_optimizer import load_best_weights
+
+
 def recommend_users(graph: Graph, user_id: str, top_k: int = 10,
                     weights: Dict[str, float] = None) -> List[Dict]:
     """
@@ -18,11 +21,7 @@ def recommend_users(graph: Graph, user_id: str, top_k: int = 10,
     :return: List of recommended users with their total score.
     """
     if weights is None:
-        weights = {
-            'friends_weight': 1/3,
-            'groups_weight': 1/3,
-            'pages_weight': 1/3
-        }
+         weights = load_best_weights('neg_link')
 
     query = """
     MATCH (me:User {id: $user_id})
@@ -73,11 +72,7 @@ def recommend_groups(graph: Graph, user_id: str, top_k: int = 10,
     :return: List of recommended groups with their score.
     """
     if weights is None:
-        weights = {
-            'friends_weight': 1/3,
-            'groups_weight': 1/3,
-            'pages_weight': 1/3
-        }
+        weights = load_best_weights('k_hop')
 
     query = """
     MATCH (me:User {id: $user_id})
@@ -115,11 +110,7 @@ def recommend_pages(graph: Graph, user_id: str, top_k: int = 10,
     :return: List of recommended pages with their score.
     """
     if weights is None:
-        weights = {
-            'friends_weight': 1/3,
-            'groups_weight': 1/3,
-            'pages_weight': 1/3
-        }
+        weights = load_best_weights('k_hop')
 
     query = """
     MATCH (me:User {id: $user_id})

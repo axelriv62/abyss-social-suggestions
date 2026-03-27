@@ -4,13 +4,11 @@ Uses Neo4j data to test recommendation algorithms.
 """
 
 from typing import List, Dict
-from py2neo import Graph
 
-from src.recommendation.optimization.hyperparam_optimizer import JaccardWeightOptimizer
+from hyperparam_optimizer import JaccardWeightOptimizer, replace_weights_config_if_needed
 import src.user_consts as consts
 
-# Neo4j connection
-graph = Graph(consts.NEO4J_URI, auth=(consts.NEO4J_USER, consts.NEO4J_PASSWORD))
+graph = consts.graph
 
 
 # ============ DIAGNOSTIC ============
@@ -215,5 +213,12 @@ if __name__ == "__main__":
               f"Friends: {w['friends_weight']:.3f}, "
               f"Groups: {w['groups_weight']:.3f}, "
               f"Pages: {w['pages_weight']:.3f}")
+
+    # Update best weights in config if needed
+    replace_weights_config_if_needed(
+        algorithm="one_hop",
+        weights=results['best_weights'],
+        score=results['best_score']
+    )
 
     print("\n✓ Optimization complete!")

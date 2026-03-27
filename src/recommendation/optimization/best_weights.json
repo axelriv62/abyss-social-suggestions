@@ -1,0 +1,26 @@
+{
+  "one_hop": {
+    "score": 0.6560698560698561,
+    "weights": {
+      "friends_weight": 0.0,
+      "groups_weight": 0.5,
+      "pages_weight": 0.5
+    }
+  },
+  "k_hop": {
+    "score": 0.7795111710901185,
+    "weights": {
+      "friends_weight": 0.0,
+      "groups_weight": 0.0,
+      "pages_weight": 1.0
+    }
+  },
+  "neg_link": {
+    "score": 0.7548717948717949,
+    "weights": {
+      "friends_weight": 0.0,
+      "groups_weight": 0.0,
+      "pages_weight": 1.0
+    }
+  }
+}

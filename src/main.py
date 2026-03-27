@@ -5,8 +5,8 @@ between MongoDB and Neo4j in a background thread.
 """
 
 from src import sync
-from src.mongo.init import setup_mongodb_schema
-from src.neo4j.utils import test_neo4j_connection
+from mongo.init import setup_mongodb_schema
+from neo4j.utils import test_neo4j_connection
 
 import sys
 import time

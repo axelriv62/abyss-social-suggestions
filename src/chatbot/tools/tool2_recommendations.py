@@ -4,12 +4,12 @@ import re
 from bson import ObjectId
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import PromptTemplate
-import src.user_consts as consts
+
+import user_consts as consts
+from mongo.utils.groups import get_group_by_id
+from mongo.utils.pages import get_page_by_id
+from mongo.utils.users import get_user_by_id, get_user_by_username
 from recommendation.union import recommend_users_union, recommend_groups_union, recommend_pages_union
-from src.mongo.utils.groups import get_group_by_id
-from src.mongo.utils.pages import get_page_by_id
-from src.mongo.utils.users import get_user_by_id, get_user_by_username
-from src.recommendation.one_hop import recommend_users_1hop, recommend_groups_1hop, recommend_pages_1hop
 
 # Initialize LLM
 chat_model = ChatOllama(

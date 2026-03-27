@@ -3,8 +3,13 @@ This module handles 1-hop recommendation scenarios for users, groups, and pages.
 It uses Jaccard similarity on direct connections (friends, groups, pages).
 """
 
+from .optimization.hyperparam_optimizer import load_best_weights
+from .jaccard import jaccard_similarity
+from src.mongo.utils.users import get_user_by_id
+from src.mongo.utils.groups import get_group_by_id
+from src.mongo.utils.pages import get_page_by_id
+
 from typing import List, Dict
-from src.recommendation.jaccard import jaccard_similarity
 from py2neo import Graph
 
 
@@ -15,17 +20,13 @@ def recommend_users_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: 
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight' for weighted scoring.
-    :return: List of recommended users with their score and similarity metrics.
+    :return: List of recommended users with their score, similarity metrics, and MongoDB user info.
     """
     if top_k <= 0:
         return []
 
     if weights is None:
-        weights = {
-            'friends_weight': 1/3,
-            'groups_weight': 1/3,
-            'pages_weight': 1/3
-        }
+        weights = load_best_weights('one_hop')
 
     query = """MATCH (me:User {id: $user_id})
     MATCH (other:User)
@@ -67,13 +68,26 @@ def recommend_users_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: 
                 weights['pages_weight'] * pages_similarity
         )
 
-        results.append({
+        # Enrich with MongoDB user info
+        user_data = {
             "id": row["id"],
             "score": score,
             "friends_similarity": friends_similarity,
             "groups_similarity": groups_similarity,
             "pages_similarity": pages_similarity
-        })
+        }
+
+        try:
+            user_info = get_user_by_id(row["id"])
+            if user_info:
+                user_data["username"] = user_info.get("username")
+                user_data["email"] = user_info.get("email")
+                user_data["role"] = user_info.get("role")
+                user_data["created_at"] = str(user_info.get("created_at"))
+        except Exception as e:
+            pass  # If enrichment fails, return results without user info
+
+        results.append(user_data)
 
     results.sort(key=lambda x: (-x["score"], x["id"]))
     return results[:top_k]
@@ -86,17 +100,13 @@ def recommend_groups_1hop(graph : Graph, user_id: str, top_k: int = 10, weights:
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight' for weighted scoring.
-    :return: List of recommended groups with their score.
+    :return: List of recommended groups with their score and MongoDB group info.
     """
     if top_k <= 0:
         return []
 
     if weights is None:
-        weights = {
-            'friends_weight': 1/3,
-            'groups_weight': 1/3,
-            'pages_weight': 1/3
-        }
+        weights = load_best_weights('one_hop')
 
     query = """MATCH (me:User {id: $user_id})
     MATCH (g:Group)
@@ -119,11 +129,23 @@ def recommend_groups_1hop(graph : Graph, user_id: str, top_k: int = 10, weights:
         score = similarity * weights['groups_weight']
 
         if score > 0:
-            results.append({
+            group_data = {
                 "id": row["id"],
                 "score": score,
                 "similarity": similarity
-            })
+            }
+
+            try:
+                group_info = get_group_by_id(row["id"])
+                if group_info:
+                    group_data["name"] = group_info.get("name")
+                    group_data["tags"] = group_info.get("tags", [])
+                    group_data["post_count"] = len(group_info.get("posts", []))
+                    group_data["created_at"] = str(group_info.get("created_at"))
+            except Exception as e:
+                pass
+
+            results.append(group_data)
 
     results.sort(key=lambda x: (-x["score"], x["id"]))
     return results[:top_k]
@@ -136,17 +158,13 @@ def recommend_pages_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: 
     :param user_id: The identifier of the user (string).
     :param top_k: The maximum number of recommendations to return (int).
     :param weights: Optional dict with keys 'friends_weight', 'groups_weight', 'pages_weight' for weighted scoring.
-    :return: List of recommended pages with their score.
+    :return: List of recommended pages with their score and MongoDB page info.
     """
     if top_k <= 0:
         return []
 
     if weights is None:
-        weights = {
-            'friends_weight': 1/3,
-            'groups_weight': 1/3,
-            'pages_weight': 1/3
-        }
+        weights = load_best_weights('one_hop')
 
     query = """MATCH (me:User {id: $user_id})
     MATCH (p:Page)
@@ -169,20 +187,23 @@ def recommend_pages_1hop(graph : Graph, user_id: str, top_k: int = 10, weights: 
         score = similarity * weights['pages_weight']
 
         if score > 0:
-            results.append({
+            page_data = {
                 "id": row["id"],
                 "score": score,
                 "similarity": similarity
-            })
+            }
+
+            try:
+                page_info = get_page_by_id(row["id"])
+                if page_info:
+                    page_data["name"] = page_info.get("name")
+                    page_data["tags"] = page_info.get("tags", [])
+                    page_data["post_count"] = len(page_info.get("posts", []))
+                    page_data["created_at"] = str(page_info.get("created_at"))
+            except Exception as e:
+                pass
+
+            results.append(page_data)
 
     results.sort(key=lambda x: (-x["score"], x["id"]))
     return results[:top_k]
-
-
-# example usage for groups
-graph = Graph("bolt://localhost:7687", auth=("neo4j", "password"))
-user_id = "69c4444bfa57d91b0064a1c1"
-recommended_groups = recommend_groups_1hop(graph, user_id, top_k=5)
-print("Recommended Groups:")
-for rec in recommended_groups:
-    print(f"Group ID: {rec['id']}, Score: {rec['score']:.4f}, Similarity: {rec['similarity']:.4f}")

@@ -3,12 +3,11 @@ import json
 from langchain_classic.agents import AgentExecutor
 from langchain_classic.agents.format_scratchpad import format_to_tool_messages
 from langchain_classic.agents.output_parsers import ToolsAgentOutputParser
-
-import src.user_consts as consts
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.tools import tool
-from langgraph.prebuilt import create_react_agent
+
+import src.user_consts as consts
 import src.chatbot.tools.tool2_recommendations as recommendations_tool
 import src.chatbot.tools.tool1_posts_comments as posts_tool
 

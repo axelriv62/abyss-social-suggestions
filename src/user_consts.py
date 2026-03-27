@@ -15,11 +15,11 @@ MONGO_DB = "databases-recommendations"
 # Neo4j connection details
 NEO4J_URI = "bolt://localhost:7687"
 NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "neo4jadmin"
-NEO4J_USERNAME = "neo4j"
+NEO4J_PASSWORD = "password"
 
 # Initialize the Neo4j graph connection using py2neo.
 graph = Graph(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
+
 # Ollama configuration
 OLLAMA_MODEL = "llama3.2:1b"
 OLLAMA_BASE_URL = "http://localhost:11434"

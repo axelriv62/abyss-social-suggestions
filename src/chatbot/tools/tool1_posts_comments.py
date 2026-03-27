@@ -1,8 +1,7 @@
 import sys
 import os
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../'))
-import src.user_consts as consts
+import user_consts as consts
 from pymongo import MongoClient
 from langchain.tools import tool
 
