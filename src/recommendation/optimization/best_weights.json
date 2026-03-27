@@ -1,26 +1,26 @@
 {
   "one_hop": {
-    "score": 0.6560698560698561,
+    "score": 0.0,
     "weights": {
-      "friends_weight": 0.0,
-      "groups_weight": 0.5,
-      "pages_weight": 0.5
+      "friends_weight": 0.333,
+      "groups_weight": 0.333,
+      "pages_weight": 0.333
     }
   },
   "k_hop": {
-    "score": 0.7795111710901185,
+    "score": 0.0,
     "weights": {
-      "friends_weight": 0.0,
-      "groups_weight": 0.0,
-      "pages_weight": 1.0
+      "friends_weight": 0.333,
+      "groups_weight": 0.333,
+      "pages_weight": 0.333
     }
   },
   "neg_link": {
-    "score": 0.7548717948717949,
+    "score": 0.0,
     "weights": {
-      "friends_weight": 0.0,
-      "groups_weight": 0.0,
-      "pages_weight": 1.0
+      "friends_weight": 0.333,
+      "groups_weight": 0.333,
+      "pages_weight": 0.333
     }
   }
 }

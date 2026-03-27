@@ -19,41 +19,20 @@ agent_chat_model = ChatOllama(
 
 
 @tool
-def get_post_comments(post_id: int) -> str:
-    """Get all comments on a specific post by post_id.
-
-    Args:
-        post_id: The ID of the post to get comments for (e.g., 1, 2, 3)
+def summarize_post_with_comments(post_id: str) -> str:
     """
-    try:
-        result = posts_tool.get_post_comments(post_id=post_id)
-        return json.dumps(result) if isinstance(result, dict) else str(result)
-    except Exception as e:
-        return json.dumps({"error": str(e)})
-
-
-@tool
-def recommend_posts_wrapper(user_id: str, top_k: int = 3) -> str:
-    """Recommend posts to a user.
-
-    Args:
-        user_id: The username or user identifier (e.g., 'alice', 'bob', 'u2', '2')
-        top_k: Number of post recommendations to return (default 3)
+    Get a post, its comments, and an AI-generated summary
+    :param: post_id: The ID of the post to summarize
     """
-    try:
-        result = posts_tool.recommend_posts(user_id=user_id, top_k=top_k)
-        return json.dumps(result) if isinstance(result, dict) else str(result)
-    except Exception as e:
-        return json.dumps({"error": str(e)})
+    return posts_tool.summarize_post_and_comments(post_id)
 
 
 @tool
 def get_recommendations_for_users(username: str, top_k: int = 10) -> str:
-    """Get user recommendations for a specific person.
-
-    Args:
-        username: The username to get recommendations for (e.g., 'axel', 'quentin', 'sophie')
-        top_k: Number of recommendations to return (default 10)
+    """
+    Get user recommendations for a specific person.
+    :param: username: The username to get recommendations for (e.g., 'axel', 'quentin', 'sophie')
+    :param: top_k: Number of recommendations to return (default 10)
 
     Example:
         - get_recommendations_for_users(username='axel', top_k=10)
@@ -72,11 +51,10 @@ def get_recommendations_for_users(username: str, top_k: int = 10) -> str:
 
 @tool
 def get_recommendations_for_groups(username: str, top_k: int = 10) -> str:
-    """Get group recommendations for a specific person.
-
-    Args:
-        username: The username to get recommendations for (e.g., 'axel', 'quentin', 'sophie')
-        top_k: Number of recommendations to return (default 10)
+    """
+    Get group recommendations for a specific person.
+    :param username: The username to get recommendations for (e.g., 'axel', 'quentin', 'sophie')
+    :param top_k: Number of recommendations to return (default 10)
 
     Example:
         - get_recommendations_for_groups(username='bylel', top_k=5)
@@ -95,11 +73,10 @@ def get_recommendations_for_groups(username: str, top_k: int = 10) -> str:
 
 @tool
 def get_recommendations_for_pages(username: str, top_k: int = 10) -> str:
-    """Get page recommendations for a specific person.
-
-    Args:
-        username: The username to get recommendations for (e.g., 'axel', 'quentin', 'sophie')
-        top_k: Number of recommendations to return (default 10)
+    """
+    Get page recommendations for a specific person.
+    :param username: The username to get recommendations for (e.g., 'axel', 'quentin', 'sophie')
+    :param top_k: Number of recommendations to return (default 10)
 
     Example:
         - get_recommendations_for_pages(username='sophie', top_k=5)
@@ -117,8 +94,7 @@ def get_recommendations_for_pages(username: str, top_k: int = 10) -> str:
 
 
 agent_tools = [
-    get_post_comments,
-    recommend_posts_wrapper,
+    summarize_post_with_comments, # pas 100% terminé
     get_recommendations_for_users,
     get_recommendations_for_groups,
     get_recommendations_for_pages,
@@ -132,11 +108,9 @@ agent_prompt = ChatPromptTemplate.from_messages(
             """Tu es un assistant utile pour récupérer des commentaires et faire des recommandations.
 
 OUTILS DISPONIBLES:
-1. get_post_comments(post_id) → Récupère les commentaires d'un post
-2. recommend_posts_wrapper(user_id, top_k) → Recommande des posts à un utilisateur
-3. get_recommendations_for_users(username, top_k) → Recommande des UTILISATEURS
-4. get_recommendations_for_groups(username, top_k) → Recommande des GROUPES
-5. get_recommendations_for_pages(username, top_k) → Recommande des PAGES
+1. get_recommendations_for_users(username, top_k) → Recommande des UTILISATEURS
+2. get_recommendations_for_groups(username, top_k) → Recommande des GROUPES
+3. get_recommendations_for_pages(username, top_k) → Recommande des PAGES
 
 RÈGLES D'UTILISATION - Matche la requête utilisateur au bon tool:
 IMPORTANT: Dans la requête utilisateur, cherche les mots clés:

@@ -4,10 +4,10 @@ This includes functions to create, retrieve, update, and delete comments, as wel
 """
 
 from src.mongo.init import db
+from src.mongo.utils.time_utils import resolve_created_at
 
 from bson import ObjectId
 from datetime import datetime
-from src.mongo.utils.time_utils import resolve_created_at
 
 # Get the Comments collection from the MongoDB database
 collection = db["Comments"]
@@ -52,7 +52,7 @@ def get_comments_by_post(post_id: str) -> list:
     :param post_id: Identifier for the post (string).
     :return: A list of comment documents that belong to the specified post (list).
     """
-    return list(collection.find({"postId": post_id}))
+    return list(collection.find({"postId": ObjectId(post_id)}))
 
 
 def update_comment(comment_id: str, updates: dict) -> dict:
