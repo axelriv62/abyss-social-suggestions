@@ -4,6 +4,7 @@ This includes functions to create, retrieve, update, and delete users, as well a
 """
 
 from src.mongo.init import db
+from datetime import datetime, timezone
 
 from bson import ObjectId
 
@@ -30,7 +31,8 @@ def create_user(username: str, email: str, role="USER", friends = None, groups =
         "friends": friends or [],
         "groups": groups or [],
         "pages": pages or [],
-        "usersBanned": usersBanned or []
+        "usersBanned": usersBanned or [],
+        "created_at": datetime.now(timezone.utc)
     }
     result = collection.insert_one(user)
     return result.inserted_id

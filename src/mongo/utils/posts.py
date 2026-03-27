@@ -4,6 +4,7 @@ This includes functions to create, retrieve, update, and delete posts, as well a
 """
 
 from src.mongo.init import db
+from datetime import datetime, timezone
 
 from bson import ObjectId
 
@@ -20,7 +21,8 @@ def create_post(user_id, content: str):
     """
     post = {
         "userId": user_id,
-        "content": content
+        "content": content,
+        "created_at": datetime.now(timezone.utc)
     }
     result = collection.insert_one(post)
     return result.inserted_id

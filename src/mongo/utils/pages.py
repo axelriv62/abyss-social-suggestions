@@ -4,6 +4,7 @@ This includes functions to create, retrieve, update, and delete pages, as well a
 """
 
 from src.mongo.init import db
+from datetime import datetime, timezone
 
 from bson import ObjectId
 
@@ -22,7 +23,8 @@ def create_page(name: str, tags = None, posts = None) -> str:
     page = {
         "name": name,
         "tags": tags or [],
-        "posts": posts or []
+        "posts": posts or [],
+        "created_at": datetime.now(timezone.utc)
     }
     result = collection.insert_one(page)
     return result.inserted_id
