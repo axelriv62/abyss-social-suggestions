@@ -67,10 +67,7 @@ def get_recommandations(query: str) -> str:
 
 
 agent_tools = [
-    # get_post_comments,
-    # recommend_posts_wrapper,
     get_recommandations,
-    # get_resumed_post_comments,
 ]
 
 # System prompt for the agent
