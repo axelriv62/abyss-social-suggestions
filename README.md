@@ -39,27 +39,88 @@ You can see the issues and the work done for them on GitLab using this [link](ht
 
 ## Databases
 
-### MongoDB
-The MongoDB initialization in `src/mongo/init.py` creates 5 collections with the following properties and indexes:
+### Initialization
+The MongoDB initialization in `src/mongo/init.py` creates 5 collections
 
-- `Users` with properties: `username` (`string`), `email` (`string`), `profilePicture` (`binary`), `role` (`string`), `friends` (`array<string>`), `groups` (`array<string>`) `pages` (`array<string>`), `usersBanned` (`array<string>`) and indexes on `username` and `email`
-- `Posts` with properties `userId` (`string`), `content` (`string`), `likes` (`array<string>`), `dislikes` (`array<string>`) and indexes on `userId`
-- `Comments` with properties `postId` (`string`), `content` (`string`) and indexes on `postId`
-- `Groups` with properties `name` (`string`), `tags` (`array<string>`), `posts` (`array<string>`) and indexes on `name` and `tags`
-- `Pages` with properties `name` (`string`), `tags` (`array<string>`), `posts` (`array<string>`) and indexes on `name` and `tags`
-
----
-
-### Neo4j
 The Neo4j initialization in `src/neo4j/init.py` creates 3 node labels and 4 relationship types.
 
-#### Node labels
-- `User` with properties: `id` (`integer`), `username` (`string`)
-- `Group` with properties: `id` (`integer`), `name` (`string`)
-- `Page` with properties: `id` (`integer`), `name` (`string`)
+### Schemas
+```plantuml
+@startuml
+package "MongoDB" {
+    class Users {
+        **_id**: ObjectId
+        **username**: string (unique)
+        **email**: string (unique)
+        **role**: string ["USER", "ADMIN"]
+        **profilePicture**: binData
+        **friends[]**: ObjectId[]
+        **groups[]**: ObjectId[]
+        **pages[]**: ObjectId[]
+        **usersBanned[]**: ObjectId[]
+        **created_at**: Date
+    }
 
-#### Relationship types
-- `(:User)-[:FRIEND]->(:User)`
-- `(:User)-[:BANNED]->(:User)`
-- `(:User)-[:MEMBER]->(:Group)`
-- `(:User)-[:FOLLOWS]->(:Page)`
+    class Posts {
+        **_id**: ObjectId
+        **userId**: ObjectId
+        **content**: string
+        **created_at**: Date
+    }
+
+    class Comments {
+        **_id**: ObjectId
+        **userId**: ObjectId
+        **postId**: ObjectId
+        **content**: string
+        **created_at**: Date
+    }
+
+    class Groups {
+        **_id**: ObjectId
+        **name**: string
+        **tags[]**: string[]
+        **posts[]**: ObjectId[]
+        **created_at**: Date
+    }
+
+    class Pages {
+        **_id**: ObjectId
+        **name**: string
+        **tags[]**: string[]
+        **posts[]**: ObjectId[]
+        **created_at**: Date
+    }
+
+    Users "1" --> "*" Posts : userId
+    Users "1" --> "*" Comments : userId
+    Posts "1" --> "*" Comments : postId
+    Users "*" --> "*" Groups : groups[]
+    Users "*" --> "*" Pages : pages[]
+    Groups "1" --> "*" Posts : posts[]
+    Pages "1" --> "*" Posts : posts[]
+}
+
+package "Neo4j" {
+    class User {
+        **user_id**: string
+        **username**: string
+    }
+
+    class Group {
+        **group_id**: string
+        **name**: string
+    }
+
+    class Page {
+        **page_id**: string
+        **name**: string
+    }
+
+    User --> User : |FRIENDS|
+    User --> User : |BANNED|
+    User --> Group : |MEMBER|
+    User --> Page : |FOLLOWS|
+}
+@enduml
+```
