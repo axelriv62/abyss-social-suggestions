@@ -25,8 +25,8 @@ OLLAMA_MODEL = "llama3.2:1b"
 OLLAMA_BASE_URL = "http://localhost:11434"
 
 # Dataset sizes for random data generation
-NB_USERS = 30
-NB_GROUPS = 8
-NB_PAGES = 8
+NB_USERS = 100
+NB_GROUPS = 40
+NB_PAGES = 40
 NB_POSTS = 50
 NB_COMMENTS = 50

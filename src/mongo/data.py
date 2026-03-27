@@ -203,8 +203,8 @@ def main() -> None:
     """
     Run the full database reset and sample data generation pipeline.
     """
-    print("Reset DB...")
-    reset_db()
+    # print("Reset DB...")
+    # reset_db()
 
     print("Generating groups...")
     groups = generate_groups()
