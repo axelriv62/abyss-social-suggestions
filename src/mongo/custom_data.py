@@ -4,19 +4,13 @@ from pymongo import MongoClient
 import json
 from bson import ObjectId
 from pathlib import Path
-from datetime import datetime, timezone
+from src.mongo.utils.time_utils import resolve_created_at
 
 MANUAL_SEED_FILE = Path(__file__).parent / "custom_data.json"
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
 
-
-def utc_now() -> datetime:
-    """
-    Return a timezone-aware UTC timestamp for MongoDB date fields.
-    """
-    return datetime.now(timezone.utc)
 
 def load_manual_seed_file() -> dict:
     """
@@ -97,7 +91,7 @@ def insert_manual_data(seed_data: dict) -> dict:
             "name": group["name"],
             "tags": group.get("tags", []),
             "posts": [],
-            "created_at": utc_now()
+            "created_at": resolve_created_at(group.get("created_at"))
         }
         groups_to_insert.append((group["id"], mongo_doc))
 
@@ -117,7 +111,7 @@ def insert_manual_data(seed_data: dict) -> dict:
             "name": page["name"],
             "tags": page.get("tags", []),
             "posts": [],
-            "created_at": utc_now()
+            "created_at": resolve_created_at(page.get("created_at"))
         }
         pages_to_insert.append((page["id"], mongo_doc))
 
@@ -141,7 +135,7 @@ def insert_manual_data(seed_data: dict) -> dict:
             "pages": [],           # rempli après mapping
             "role": user.get("role", "USER"),
             "usersBanned": [],      # rempli après mapping
-            "created_at": utc_now()
+            "created_at": resolve_created_at(user.get("created_at"))
         }
         users_to_insert.append((user["id"], user, mongo_doc))
 
@@ -192,7 +186,7 @@ def insert_manual_data(seed_data: dict) -> dict:
         mongo_doc = {
             "userId": author_id,
             "content": post["content"],
-            "created_at": utc_now()
+            "created_at": resolve_created_at(post.get("created_at"))
         }
         posts_to_insert.append((post["id"], post, mongo_doc))
 
@@ -233,7 +227,7 @@ def insert_manual_data(seed_data: dict) -> dict:
         mongo_doc = {
             "postId": post_mongo_id,
             "content": comment["content"],
-            "created_at": utc_now()
+            "created_at": resolve_created_at(comment.get("created_at"))
         }
 
         # Si ton modèle Comment possède aussi author/userId, décommente ceci :

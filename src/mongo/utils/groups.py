@@ -4,27 +4,29 @@ This includes functions to create, retrieve, update, and delete groups, as well 
 """
 
 from src.mongo.init import db
-from datetime import datetime, timezone
+from datetime import datetime
 
 from bson import ObjectId
+from src.mongo.utils.time_utils import resolve_created_at
 
 # Get the Groups collection from the MongoDB database
 collection = db["Groups"]
 
 
-def create_group(name: str, tags=None, posts=None) -> str:
+def create_group(name: str, tags=None, posts=None, created_at: datetime | str | None = None) -> str:
     """
     Create a new group in the database.
     :param name: The name of the group (string).
     :param tags: List of tags associated with the group (list, optional).
     :param posts: List of post IDs in the group (list, optional).
+    :param created_at: Custom creation time for the group (datetime, string, or None, optional).
     :return: The identifier of the newly created group (string).
     """
     group = {
         "name": name,
         "tags": tags or [],
         "posts": posts or [],
-        "created_at": datetime.now(timezone.utc)
+        "created_at": resolve_created_at(created_at)
     }
     result = collection.insert_one(group)
     return result.inserted_id

@@ -6,13 +6,14 @@ This includes functions to create, retrieve, update, and delete comments, as wel
 from src.mongo.init import db
 
 from bson import ObjectId
-from datetime import datetime, timezone
+from datetime import datetime
+from src.mongo.utils.time_utils import resolve_created_at
 
 # Get the Comments collection from the MongoDB database
 collection = db["Comments"]
 
 
-def create_comment(post_id: str, content: str) -> str:
+def create_comment(post_id: str, content: str, created_at: datetime | str | None = None) -> str:
     """
     Create a new comment in the database.
     :param post_id: Identifier for the post this comment belongs to (string).
@@ -22,7 +23,7 @@ def create_comment(post_id: str, content: str) -> str:
     comment = {
         "postId": post_id,
         "content": content,
-        "created_at": datetime.now(timezone.utc)
+        "created_at": resolve_created_at(created_at)
     }
     result = collection.insert_one(comment)
     return result.inserted_id

@@ -10,19 +10,13 @@ from src import user_consts as consts
 from faker import Faker
 from pymongo import MongoClient
 import random
-from datetime import datetime, timezone
+from datetime import datetime
+from src.mongo.utils.time_utils import resolve_created_at
 
 client = MongoClient(consts.MONGO_URI)
 db = client[consts.MONGO_DB]
 
 fake = Faker()
-
-
-def utc_now() -> datetime:
-    """
-    Return a timezone-aware UTC timestamp for MongoDB date fields.
-    """
-    return datetime.now(timezone.utc)
 
 
 def reset_db() -> None:
@@ -36,7 +30,7 @@ def reset_db() -> None:
     db["Comments"].delete_many({})
 
 
-def generate_groups() -> list[dict]:
+def generate_groups(created_at: datetime | str | None = None) -> list[dict]:
     """
     Create and insert randomized groups.
     :returns: Inserted group documents (list of dicts).
@@ -47,7 +41,7 @@ def generate_groups() -> list[dict]:
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
             "posts": [],
-            "created_at": utc_now()
+            "created_at": resolve_created_at(created_at)
         })
     result = db["Groups"].insert_many(groups)
 
@@ -58,7 +52,7 @@ def generate_groups() -> list[dict]:
     return groups
 
 
-def generate_pages() -> list[dict]:
+def generate_pages(created_at: datetime | str | None = None) -> list[dict]:
     """
     Create and insert randomized pages.
     :returns: Inserted page documents (list of dicts).
@@ -69,7 +63,7 @@ def generate_pages() -> list[dict]:
             "name": fake.word(),
             "tags": [fake.word(), fake.word()],
             "posts": [],
-            "created_at": utc_now()
+            "created_at": resolve_created_at(created_at)
         })
     result = db["Pages"].insert_many(pages)
 
@@ -80,7 +74,7 @@ def generate_pages() -> list[dict]:
     return pages
 
 
-def generate_users(groups, pages) -> list[dict]:
+def generate_users(groups, pages, created_at: datetime | str | None = None) -> list[dict]:
     """
     Create and insert randomized users with memberships and friend links.
     :param groups: Available groups to link users to (list of dicts).
@@ -108,7 +102,7 @@ def generate_users(groups, pages) -> list[dict]:
             "pages": user_pages,
             "role": "ADMIN" if random.random() < 0.2 else "USER",
             "usersBanned": [],
-            "created_at": utc_now()
+            "created_at": resolve_created_at(created_at)
         })
 
     result = db["Users"].insert_many(users)
@@ -143,7 +137,7 @@ def generate_users(groups, pages) -> list[dict]:
     return users
 
 
-def generate_posts(users, groups, pages) -> list[dict]:
+def generate_posts(users, groups, pages, created_at: datetime | str | None = None) -> list[dict]:
     """
     Create and insert randomized posts, then attach each post to a group or page.
     :param users: Available users to link posts to (list of dicts).
@@ -159,7 +153,7 @@ def generate_posts(users, groups, pages) -> list[dict]:
         posts.append({
             "userId": user["_id"],
             "content": fake.sentence(),
-            "created_at": utc_now()
+            "created_at": resolve_created_at(created_at)
         })
 
     result = db["Posts"].insert_many(posts)
@@ -186,7 +180,7 @@ def generate_posts(users, groups, pages) -> list[dict]:
     return posts
 
 
-def generate_comments(posts) -> None:
+def generate_comments(posts, created_at: datetime | str | None = None) -> None:
     """
     Create and insert randomized comments linked to existing posts.
     :param posts: Available posts to link comments to (list of dicts).
@@ -199,7 +193,7 @@ def generate_comments(posts) -> None:
         comments.append({
             "postId": post["_id"],
             "content": fake.sentence(),
-            "created_at": utc_now()
+            "created_at": resolve_created_at(created_at)
         })
 
     db["Comments"].insert_many(comments)

@@ -4,15 +4,16 @@ This includes functions to create, retrieve, update, and delete posts, as well a
 """
 
 from src.mongo.init import db
-from datetime import datetime, timezone
+from datetime import datetime
 
 from bson import ObjectId
+from src.mongo.utils.time_utils import resolve_created_at
 
 # Get the Posts collection from the MongoDB database
 collection = db["Posts"]
 
 
-def create_post(user_id, content: str):
+def create_post(user_id, content: str, created_at: datetime | str | None = None):
     """
     Create a new post in the database.
     :param user_id: The ID of the user who created the post (string).
@@ -22,7 +23,7 @@ def create_post(user_id, content: str):
     post = {
         "userId": user_id,
         "content": content,
-        "created_at": datetime.now(timezone.utc)
+        "created_at": resolve_created_at(created_at)
     }
     result = collection.insert_one(post)
     return result.inserted_id

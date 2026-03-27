@@ -4,15 +4,16 @@ This includes functions to create, retrieve, update, and delete users, as well a
 """
 
 from src.mongo.init import db
-from datetime import datetime, timezone
+from datetime import datetime
 
 from bson import ObjectId
+from src.mongo.utils.time_utils import resolve_created_at
 
 # Get the Users collection from the MongoDB database
 collection = db["Users"]
 
 
-def create_user(username: str, email: str, role="USER", friends = None, groups = None, pages = None, usersBanned = None) -> str:
+def create_user(username: str, email: str, role="USER", friends = None, groups = None, pages = None, usersBanned = None, created_at: datetime | str | None = None) -> str:
     """
     Create a new user in the database.
     :param username: The username of the user (string).
@@ -22,6 +23,7 @@ def create_user(username: str, email: str, role="USER", friends = None, groups =
     :param groups: List of group IDs the user belongs to (list, optional).
     :param pages: List of page IDs the user follows (list, optional).
     :param usersBanned: List of user IDs that this user has banned (list, optional).
+    :param created_at: Custom creation timestamp (datetime or ISO-8601 string, optional).
     :return: The identifier of the newly created user (string).
     """
     user = {
@@ -32,7 +34,7 @@ def create_user(username: str, email: str, role="USER", friends = None, groups =
         "groups": groups or [],
         "pages": pages or [],
         "usersBanned": usersBanned or [],
-        "created_at": datetime.now(timezone.utc)
+        "created_at": resolve_created_at(created_at)
     }
     result = collection.insert_one(user)
     return result.inserted_id
