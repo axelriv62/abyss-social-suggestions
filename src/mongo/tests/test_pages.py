@@ -8,6 +8,8 @@ This module contains unit tests for all page-related operations including:
 - Deleting pages
 """
 
+from datetime import datetime, timezone
+
 from src.mongo.init import setup_mongodb_schema, db
 from src.mongo.utils.pages import (
     create_page, get_page_by_id, get_all_pages, update_page,
@@ -17,55 +19,51 @@ from src.mongo.utils.pages import (
 
 def reset_test_pages() -> None:
     """
-    Clean up test data by removing all test pages.
-    Uses regex pattern "^test_" to identify and delete test records only.
+    Clean up test pages created by this module.
     """
-    db["Pages"].delete_many({"_id": {"$regex": "^test_"}})
+    db["Pages"].delete_many({"name": {"$regex": "^test_"}})
 
 
 def test_pages() -> None:
     """
-    Test all page operations:
-    1. Create a page with tags
-    2. Retrieve a page by ID
-    3. Get all pages from the database
-    4. Add and remove posts from a page
-    5. Update page information
-    6. Delete a page and verify deletion
+    Test all page operations with ObjectId-based identifiers.
     """
     print("=== TEST PAGES ===")
     reset_test_pages()
 
-    # Create a test page with tags
-    create_page("test_p1", "Page 1", ["news", "sport"])
+    custom_created_at = datetime(2022, 2, 20, 14, 45, tzinfo=timezone.utc)
 
-    # Test: Retrieve page by ID and verify name
-    page = get_page_by_id("test_p1")
+    # Create a test page with tags.
+    page_id = create_page("test_page_1", ["news", "sport"], created_at=custom_created_at)
+
+    # Test: Retrieve page by ID and verify fields.
+    page = get_page_by_id(page_id)
     assert page is not None
-    assert page["name"] == "Page 1"
+    assert page["name"] == "test_page_1"
+    assert page["created_at"] == custom_created_at
 
-    # Test: Get all pages and verify it returns a list
+    # Test: Get all pages and verify it returns a list.
     pages = get_all_pages()
     assert isinstance(pages, list)
 
-    # Test: Add a post to the page and verify
-    add_post("test_p1", "test_post1")
-    page = get_page_by_id("test_p1")
-    assert "test_post1" in page["posts"]
+    # Test: Add a post to the page and verify.
+    add_post(page_id, "test_post_ref")
+    page = get_page_by_id(page_id)
+    assert "test_post_ref" in page["posts"]
 
-    # Test: Remove a post from the page and verify removal
-    remove_post("test_p1", "test_post1")
-    page = get_page_by_id("test_p1")
-    assert "test_post1" not in page["posts"]
+    # Test: Remove a post from the page and verify removal.
+    remove_post(page_id, "test_post_ref")
+    page = get_page_by_id(page_id)
+    assert "test_post_ref" not in page["posts"]
 
-    # Test: Update page information and verify update
-    update_page("test_p1", {"name": "Page 1 modifiée"})
-    page = get_page_by_id("test_p1")
-    assert page["name"] == "Page 1 modifiée"
+    # Test: Update page information and verify update.
+    update_page(page_id, {"name": "test_page_1_updated"})
+    page = get_page_by_id(page_id)
+    assert page["name"] == "test_page_1_updated"
 
-    # Test: Delete page and verify deletion
-    delete_page("test_p1")
-    assert get_page_by_id("test_p1") is None
+    # Test: Delete page and verify deletion.
+    delete_page(page_id)
+    assert get_page_by_id(page_id) is None
 
     print("✅ test_pages OK")
 
