@@ -14,14 +14,13 @@ with st.sidebar:
         """
     )
     st.header("Example Questions")
-    st.markdown("- Summarize what people said in comments of Alice's latest post.")
-    st.markdown("- Give me the most recent post.")
-    st.markdown("- I love Quentin's posts, can you recommend some for me?")
-    st.markdown("- Give me recommendations based on Peter's comments.")
+    st.markdown("- Donne moi les users recommandées pour quentin")
+    st.markdown("- Donne moi les groupes recommandés pour quentin")
+    st.markdown("- Donne moi les pages recommandées pour quentin")
 
 st.title("Abyss Chatbot")
 st.info(
-    """Ask me questions about posts, comments and recommendations."""
+    """Ask me questions about recommendations."""
 )
 
 if "messages" not in st.session_state:

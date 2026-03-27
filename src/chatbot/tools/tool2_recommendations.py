@@ -1,36 +1,16 @@
-import json
-import re
+"""
+Tool 2: Recommendations
+This tool generates recommendations for users, groups, or pages based on a natural language query.
+It uses pattern matching to parse the query and extract parameters such as username, recommendation type, and top_k.
+The tool then retrieves the user ID from the database and calls the appropriate recommendation function to get the recommendations.
+The response is returned in a structured format containing the recommendations or an error message if any issues arise.
+"""
+import src.user_consts as consts
+from src.mongo.utils.users import get_user_by_username
+from src.recommendation.union import recommend_users_union, recommend_groups_union, recommend_pages_union
 
 from bson import ObjectId
-from langchain_ollama import ChatOllama
-from langchain_core.prompts import PromptTemplate
-
-import user_consts as consts
-from mongo.utils.groups import get_group_by_id
-from mongo.utils.pages import get_page_by_id
-from mongo.utils.users import get_user_by_id, get_user_by_username
-from recommendation.union import recommend_users_union, recommend_groups_union, recommend_pages_union
-
-# Initialize LLM
-chat_model = ChatOllama(
-    model=consts.OLLAMA_MODEL,
-    base_url=consts.OLLAMA_BASE_URL,
-    temperature=0
-)
-
-PARSE_TEMPLATE = """Extract these parameters from the recommendation query and return ONLY a JSON object, nothing else.
-
-Query: {query}
-
-Extract:
-- username: the username for whom to generate recommendations (string)
-- recommendation_type: one of "users", "groups", or "pages"
-- top_k: number of recommendations (default 10)
-
-JSON format (return ONLY this):
-{{"username": "...", "recommendation_type": "...", "top_k": 10}}
-"""
-
+import re
 
 def convert_objectid_to_str(obj):
     """
@@ -47,79 +27,91 @@ def convert_objectid_to_str(obj):
         return obj
 
 
-def extract_json_from_response(response_text: str) -> dict:
+def clean_username(username: str) -> str:
     """
-    Extract JSON from LLM response, handling cases where LLM adds extra text.
-    Tries multiple approaches to extract valid JSON.
+    Clean username by removing common French stop words and extra text.
+    Examples:
+    - "utilisateurs de Axel" -> "axel"
+    - "de lucas" -> "lucas"
+    - "pour quentin" -> "quentin"
     """
-    try:
-        # Try direct parsing first
-        return json.loads(response_text)
-    except json.JSONDecodeError:
-        pass
+    stop_words = ["de", "pour", "du", "la", "le", "utilisateurs", "utilisateur", "groupes", "groupe", "pages", "page", "to", "for"]
 
-    # Try to find JSON object in the response (handles markdown code blocks)
-    json_match = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', response_text, re.DOTALL)
-    if json_match:
-        try:
-            json_str = json_match.group(0)
-            return json.loads(json_str)
-        except json.JSONDecodeError:
-            pass
+    words = username.lower().split()
+    cleaned_words = [w for w in words if w not in stop_words and w.strip()]
 
-    # Try to find JSON array in the response
-    json_array_match = re.search(r'\[.*\]', response_text, re.DOTALL)
-    if json_array_match:
-        try:
-            json_str = json_array_match.group(0)
-            return json.loads(json_str)
-        except json.JSONDecodeError:
-            pass
+    if cleaned_words:
+        return cleaned_words[0]  # Return first meaningful word
 
-    return None
+    return username.strip().lower()
 
 
 def parse_recommendation_query(query: str) -> dict:
     """
-    Use LLM to parse natural language query into API parameters.
-    Handles JSON extraction from LLM response with error recovery.
+    Parse natural language query using pattern matching (not LLM).
+    Robust approach that works even if LLM is unavailable.
+
+    Supports patterns like:
+    - "Recommend users to bylel"
+    - "donne moi les recommandations d'utilisateurs pour quentin"
+    - "recommend 5 groups for sophie"
+    - "pages pour lucas"
     """
-    prompt = PromptTemplate(template=PARSE_TEMPLATE, input_variables=["query"])
+    query_lower = query.lower()
 
-    try:
-        response = chat_model.invoke(prompt.format(query=query))
-        response_text = response.content.strip()
+    # Determine recommendation type
+    recommendation_type = "users"  # default
 
-        # Extract JSON from response (handles cases with extra text)
-        params = extract_json_from_response(response_text)
+    if "group" in query_lower or "groupe" in query_lower:
+        recommendation_type = "groups"
+    elif "page" in query_lower:
+        recommendation_type = "pages"
+    elif "user" in query_lower or "utilisateur" in query_lower:
+        recommendation_type = "users"
 
-        if not params:
-            return None
+    # Extract username - look for common patterns
+    username = None
 
-        # Validate required fields - check for 'username' not 'user_id'
-        if "username" not in params or "recommendation_type" not in params:
-            return None
+    # Pattern 1: "for <username>" or "pour <username>"
+    match = re.search(r'(?:for|pour|à|au)\s+([a-zA-Z0-9_]+)', query_lower)
+    if match:
+        username = match.group(1)
 
-        # Ensure username is a string
-        params["username"] = str(params["username"]).strip()
+    # Pattern 2: "to <username>"
+    if not username:
+        match = re.search(r'to\s+([a-zA-Z0-9_]+)', query_lower)
+        if match:
+            username = match.group(1)
 
-        # Set defaults
-        if "top_k" not in params:
-            params["top_k"] = 10
-        else:
-            params["top_k"] = int(params["top_k"])
+    # Pattern 3: Last word (fallback)
+    if not username:
+        words = query.lower().split()
+        # Take the last word that looks like a username
+        for word in reversed(words):
+            word_clean = re.sub(r'[^a-zA-Z0-9_]', '', word)
+            if word_clean and len(word_clean) > 1:
+                username = word_clean
+                break
 
-        # Validate recommendation_type
-        if params["recommendation_type"] not in ["users", "groups", "pages"]:
-            return None
-
-        return params
-
-    except Exception as e:
-        print(f"Parsing error: {e}")
-        import traceback
-        traceback.print_exc()
+    if not username:
         return None
+
+    # Clean username
+    username = clean_username(username)
+
+    # Extract top_k number
+    top_k = 10  # default
+    match = re.search(r'(\d+)', query)
+    if match:
+        potential_top_k = int(match.group(1))
+        if 1 <= potential_top_k <= 100:  # Reasonable bounds
+            top_k = potential_top_k
+
+    return {
+        "username": username,
+        "recommendation_type": recommendation_type,
+        "top_k": top_k
+    }
 
 
 def get_recommandations(recommendation_type: str, username: str, k_hop: int = 2, top_k: int = 10) -> dict:
@@ -132,6 +124,9 @@ def get_recommandations(recommendation_type: str, username: str, k_hop: int = 2,
     :return: Dictionary containing the recommendations or an error message if the recommendation type is invalid.
     """
     try:
+        # Clean username one more time as failsafe
+        username = clean_username(username)
+
         # Get the user document from the username
         user_doc = get_user_by_username(username)
         if not user_doc:
@@ -158,45 +153,7 @@ def get_recommandations(recommendation_type: str, username: str, k_hop: int = 2,
         else:
             return {"error": f"Invalid recommendation type: {recommendation_type}"}
 
-        # Get the IDs of the recommended items and fetch their full details from the database
-        recommended_ids = [rec["id"] for rec in recommandations]
-        result = []
-
-        if recommendation_type == "users":
-            for rec_user_id in recommended_ids:
-                user_details = get_user_by_id(rec_user_id)
-                if user_details:
-                    # Convert ObjectId to string recursively
-                    user_details = convert_objectid_to_str(user_details)
-
-                    # Remove ID before adding to results
-                    user_details.pop("_id", None)
-                    result.append(user_details)
-
-        elif recommendation_type == "groups":
-            for group_id in recommended_ids:
-                group_details = get_group_by_id(group_id)
-                if group_details:
-                    # Convert ObjectId to string recursively
-                    group_details = convert_objectid_to_str(group_details)
-
-                    # Remove ID before adding to results
-                    group_details.pop("_id", None)
-                    result.append(group_details)
-
-
-        elif recommendation_type == "pages":
-            for page_id in recommended_ids:
-                page_details = get_page_by_id(page_id)
-                if page_details:
-                    # Convert ObjectId to string recursively
-                    page_details = convert_objectid_to_str(page_details)
-
-                    # Remove ID before adding to results
-                    page_details.pop("_id", None)
-                    result.append(page_details)
-
-        return {"recommendations": result}
+        return {"recommendations": recommandations}
 
     except Exception as e:
         return {"error": f"Failed to get recommendations: {str(e)}"}
