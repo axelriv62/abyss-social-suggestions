@@ -101,7 +101,7 @@ def generate_users(groups, pages, created_at: datetime | str | None = None) -> l
             "groups": user_groups,
             "pages": user_pages,
             "role": "ADMIN" if random.random() < 0.2 else "USER",
-            "usersBanned": [],
+            "users_banned": [],
             "created_at": resolve_created_at(created_at)
         })
 
@@ -131,7 +131,7 @@ def generate_users(groups, pages, created_at: datetime | str | None = None) -> l
         )
         db["Users"].update_one(
             {"_id": user["_id"]},
-            {"$set": {"usersBanned": banned}}
+            {"$set": {"users_banned": banned}}
         )
 
     return users

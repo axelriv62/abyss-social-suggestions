@@ -47,7 +47,7 @@ def update_user(user_id: str, username: str = None, role: str = None, profile_pi
     if role is not None:
         updates["role"] = role
     if profile_picture is not None:
-        updates["profilePicture"] = profile_picture
+        updates["profile_picture"] = profile_picture
 
     if not updates:
         # Just ensure the node exists

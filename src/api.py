@@ -129,7 +129,9 @@ def api_recommend_users_union(
     top_k: int = Query(10, ge=1),
 ):
     """Return top user recommendations by combining all strategies."""
-    return recommend_users_union(consts.graph, user_id=user_id, k_hop=k_hop, top_k=top_k)
+    test = recommend_users_union(consts.graph, user_id=user_id, k_hop=k_hop, top_k=top_k)
+    print(test)
+    return test
 
 @app.get("/recommend/groups/{user_id}")
 def api_recommend_groups_union(

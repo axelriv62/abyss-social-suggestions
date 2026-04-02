@@ -22,7 +22,7 @@ users_validator = {
         "properties": {
             "username": {"bsonType": "string"},
             "email": {"bsonType": "string"},
-            "profilePicture": {"bsonType": "binData"},
+            "profile_picture": {"bsonType": "binData"},
             "role": {
                 "bsonType": "string",
                 "enum": ["USER", "ADMIN"]
@@ -39,7 +39,7 @@ users_validator = {
                 "bsonType": "array",
                 "items": {"bsonType": "objectId"}
             },
-            "usersBanned": {
+            "users_banned": {
                 "bsonType": "array",
                 "items": {"bsonType": "objectId"}
             },
@@ -56,6 +56,7 @@ posts_validator = {
         "properties": {
             "userId": {"bsonType": "objectId"},
             "content": {"bsonType": "string"},
+            "image": {"bsonType": "binData"},
             "likes": {
                 "bsonType": "array",
                 "items": {"bsonType": "objectId"}

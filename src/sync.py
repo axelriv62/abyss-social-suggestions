@@ -58,7 +58,7 @@ def sync_users(change) -> None:
             add_friend_link(doc_id, _to_string(friend_id))
 
         # Sync initial banned users
-        banned = doc.get("usersBanned", [])
+        banned = doc.get("users_banned", [])
         for banned_id in banned:
             add_ban_link(doc_id, _to_string(banned_id))
 
@@ -83,8 +83,8 @@ def sync_users(change) -> None:
             user_update_fields["email"] = updated["email"]
         if "role" in updated:
             user_update_fields["role"] = updated["role"]
-        if "profilePicture" in updated:
-            user_update_fields["profile_picture"] = updated["profilePicture"]
+        if "profile_picture" in updated:
+            user_update_fields["profile_picture"] = updated["profile_picture"]
 
         if user_update_fields:
             update_user(user_id=doc_id, **user_update_fields)
@@ -101,8 +101,8 @@ def sync_users(change) -> None:
                     print(f"[Friends Add] Error linking {doc_id} -> {friend_id}: {e}", flush=True)
 
         # Handle banned users changes
-        if "usersBanned" in updated:
-            all_banned = _convert_list_to_strings(doc.get("usersBanned", []))
+        if "users_banned" in updated:
+            all_banned = _convert_list_to_strings(doc.get("users_banned", []))
 
             # Users banned
             for banned_id in all_banned:

@@ -5,6 +5,7 @@ import json
 from bson import ObjectId
 from pathlib import Path
 from src.mongo.utils.time_utils import resolve_created_at
+from src.neo4j.utils import reset_db
 
 MANUAL_SEED_FILE = Path(__file__).parent / "custom_data.json"
 
@@ -56,7 +57,7 @@ def insert_manual_data(seed_data: dict) -> dict:
         "groups": [1, 2],
         "pages": [1],
         "friends": [2],
-        "usersBanned": [3]
+        "users_banned": [3]
       }],
       "posts": [{
         "id": 1,
@@ -134,7 +135,7 @@ def insert_manual_data(seed_data: dict) -> dict:
             "groups": [],          # rempli après mapping
             "pages": [],           # rempli après mapping
             "role": user.get("role", "USER"),
-            "usersBanned": [],      # rempli après mapping
+            "users_banned": [],      # rempli après mapping
             "created_at": resolve_created_at(user.get("created_at"))
         }
         users_to_insert.append((user["id"], user, mongo_doc))
@@ -153,7 +154,7 @@ def insert_manual_data(seed_data: dict) -> dict:
             mapped_groups = [group_id_map[g_id] for g_id in original_user.get("groups", []) if g_id in group_id_map]
             mapped_pages = [page_id_map[p_id] for p_id in original_user.get("pages", []) if p_id in page_id_map]
             mapped_friends = [user_id_map[u_id] for u_id in original_user.get("friends", []) if u_id in user_id_map]
-            mapped_banned = [user_id_map[u_id] for u_id in original_user.get("usersBanned", []) if u_id in user_id_map]
+            mapped_banned = [user_id_map[u_id] for u_id in original_user.get("users_banned", []) if u_id in user_id_map]
 
             db["Users"].update_one(
                 {"_id": mongo_user_id},
@@ -162,7 +163,7 @@ def insert_manual_data(seed_data: dict) -> dict:
                         "groups": mapped_groups,
                         "pages": mapped_pages,
                         "friends": mapped_friends,
-                        "usersBanned": mapped_banned
+                        "users_banned": mapped_banned
                     }
                 }
             )
@@ -260,4 +261,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    reset_db()
     main()

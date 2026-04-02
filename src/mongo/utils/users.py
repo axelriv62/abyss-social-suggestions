@@ -33,7 +33,7 @@ def create_user(username: str, email: str, role="USER", friends = None, groups =
         "friends": friends or [],
         "groups": groups or [],
         "pages": pages or [],
-        "usersBanned": usersBanned or [],
+        "users_banned": usersBanned or [],
         "created_at": resolve_created_at(created_at)
     }
     result = collection.insert_one(user)

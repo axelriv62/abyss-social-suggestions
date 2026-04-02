@@ -9,8 +9,8 @@ PROJECT_PATH = os.path.dirname(SRC_PATH)
 IN_FOLDER = os.path.join(PROJECT_PATH, "in")
 
 # MongoDB connection details
-MONGO_URI = "mongodb://localhost:27017/"
-MONGO_DB = "databases-recommendations"
+MONGO_URI = "mongodb://127.0.0.1:27017/"
+MONGO_DB = "abyss-social"
 
 # Neo4j connection details
 NEO4J_URI = "bolt://localhost:7687"
