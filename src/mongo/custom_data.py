@@ -57,7 +57,8 @@ def insert_manual_data(seed_data: dict) -> dict:
         "groups": [1, 2],
         "pages": [1],
         "friends": [2],
-        "users_banned": [3]
+        "users_banned": [3],
+        "password": "$2a$10$8RXzS..jaly50/qzAiCL2uw3yJT7.Eq48alJHXoX6bukzLSEbHZBy"
       }],
       "posts": [{
         "id": 1,
@@ -136,7 +137,8 @@ def insert_manual_data(seed_data: dict) -> dict:
             "pages": [],           # rempli après mapping
             "role": user.get("role", "USER"),
             "users_banned": [],      # rempli après mapping
-            "created_at": resolve_created_at(user.get("created_at"))
+            "created_at": resolve_created_at(user.get("created_at")),
+            "password": user.get("password", "$2a$10$8RXzS..jaly50/qzAiCL2uw3yJT7.Eq48alJHXoX6bukzLSEbHZBy")
         }
         users_to_insert.append((user["id"], user, mongo_doc))
 
