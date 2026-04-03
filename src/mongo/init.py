@@ -25,7 +25,7 @@ users_validator = {
             "profile_picture": {"bsonType": "binData"},
             "role": {
                 "bsonType": "string",
-                "enum": ["USER", "ADMIN"]
+                "enum": ["USER", "ADMIN", "BANNED"]
             },
             "friends": {
                 "bsonType": "array",
