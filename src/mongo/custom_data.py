@@ -189,6 +189,9 @@ def insert_manual_data(seed_data: dict) -> dict:
         mongo_doc = {
             "userId": author_id,
             "content": post["content"],
+            "comments": [],
+            "likes": [],
+            "dislikes": [],
             "created_at": resolve_created_at(post.get("created_at"))
         }
         posts_to_insert.append((post["id"], post, mongo_doc))
